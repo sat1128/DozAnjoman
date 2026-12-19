@@ -5,11 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>دوز چهارتایی Pro</title>
 
-  <!-- فونت فارسی وزیرمتن -->
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 
-  <!-- SDK تلگرام و فایربیس -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -26,12 +24,28 @@
           <span class="mini-disc p2"></span>
         </div>
         <div>
-          <h1>دوز چهارتایی <span class="badge-pro">PRO</span></h1>
+          <h1>دوز چهارتایی <span class="badge-pro">v2.5</span></h1>
           <p id="user-greeting" class="subtitle">خوش اومدی!</p>
         </div>
       </div>
-      <button id="btn-open-settings" class="icon-btn" title="تنظیمات و ظاهر">⚙️</button>
+      <div class="header-actions">
+        <button id="btn-open-leaderboard" class="icon-btn" title="برترین‌ها">🏆</button>
+        <button id="btn-open-profile" class="icon-btn" title="پروفایل من">👤</button>
+        <button id="btn-open-settings" class="icon-btn" title="تنظیمات">⚙️</button>
+      </div>
     </header>
+
+    <!-- نوار خلاصه رنک و امتیاز در لابی -->
+    <section id="mini-profile-bar" class="card mini-profile">
+      <div class="mini-rank">
+        <span id="lobby-rank-icon" class="rank-icon">🥉</span>
+        <div>
+          <div id="lobby-rank-name" class="rank-title">برنز</div>
+          <div id="lobby-points" class="subtitle">0 امتیاز</div>
+        </div>
+      </div>
+      <button id="btn-quick-lb" class="btn-chip">🏆 جدول رده‌بندی</button>
+    </section>
 
     <section class="card">
       <label class="input-label" for="player-name-input">نام نمایشی شما</label>
@@ -89,7 +103,6 @@
       </div>
     </header>
 
-    <!-- جدول امتیاز داخل اتاق -->
     <section class="scoreboard">
       <div id="p1-card" class="player-card">
         <span class="score-disc p1"></span>
@@ -113,19 +126,16 @@
       </div>
     </section>
 
-    <!-- نوار تایمر و وضعیت نوبت -->
     <div class="timer-track">
       <div id="timer-bar-fill" class="timer-fill"></div>
     </div>
     <div id="turn-status" class="turn-status">در حال آماده‌سازی...</div>
 
-    <!-- صفحه بازی دوز -->
     <div class="board-wrapper">
       <div id="reaction-toast" class="reaction-toast"></div>
       <div id="board" class="board"></div>
     </div>
 
-    <!-- نوار ایموجی سریع -->
     <div id="reactions-bar" class="reactions-bar">
       <button class="react-btn" data-emoji="🔥">🔥</button>
       <button class="react-btn" data-emoji="😂">😂</button>
@@ -141,6 +151,7 @@
         <div id="winner-emoji" class="winner-emoji">🏆</div>
         <h2 id="winner-title">برنده شدی!</h2>
         <p id="winner-subtitle" class="subtitle"></p>
+        <div id="points-earned-badge" class="points-badge hidden">+15 امتیاز</div>
         <div class="modal-actions">
           <button id="btn-rematch" class="btn btn-primary">🔄 دست بعدی</button>
           <button id="btn-back-lobby" class="btn btn-secondary">🏠 منوی اصلی</button>
@@ -149,7 +160,69 @@
     </div>
   </main>
 
-  <!-- پنجره تنظیمات (تم، رنگ مهره، صدا و ویبره) -->
+  <!-- مودال پروفایل شخصی -->
+  <div id="profile-modal" class="overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>👤 پروفایل من</h2>
+        <button id="btn-close-profile" class="icon-btn">✖️</button>
+      </div>
+
+      <div class="profile-hero">
+        <div id="prof-rank-icon" class="profile-rank-big">🥉</div>
+        <h3 id="prof-name">بازیکن</h3>
+        <span id="prof-rank-badge" class="pill">برنز • 0 امتیاز</span>
+        <div class="rank-progress-wrap">
+          <div class="rank-progress-bar">
+            <div id="prof-rank-fill" class="rank-progress-fill"></div>
+          </div>
+          <span id="prof-next-rank" class="subtitle">۵۰ امتیاز تا نقره</span>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span id="stat-games" class="stat-val">0</span>
+          <span class="stat-lbl">کل بازی‌ها</span>
+        </div>
+        <div class="stat-box">
+          <span id="stat-winrate" class="stat-val">0%</span>
+          <span class="stat-lbl">درصد برد</span>
+        </div>
+        <div class="stat-box">
+          <span id="stat-wins" class="stat-val">0</span>
+          <span class="stat-lbl">تعداد برد</span>
+        </div>
+        <div class="stat-box">
+          <span id="stat-streak" class="stat-val">0 🔥</span>
+          <span class="stat-lbl">بهترین نوار برد</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- مودال جدول برترین‌ها (لیدربورد) -->
+  <div id="leaderboard-modal" class="overlay hidden">
+    <div class="modal-card lb-modal">
+      <div class="modal-header">
+        <h2>🏆 جدول برترین‌ها</h2>
+        <button id="btn-close-lb" class="icon-btn">✖️</button>
+      </div>
+
+      <div class="lb-tabs">
+        <button class="lb-tab active" data-period="daily">روزانه</button>
+        <button class="lb-tab" data-period="weekly">هفتگی</button>
+        <button class="lb-tab" data-period="monthly">ماهانه</button>
+        <button class="lb-tab" data-period="all">کلی</button>
+      </div>
+
+      <div id="lb-list" class="lb-list">
+        <div class="lb-empty">در حال بارگذاری...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- مودال تنظیمات -->
   <div id="settings-modal" class="overlay hidden">
     <div class="modal-card">
       <div class="modal-header">
