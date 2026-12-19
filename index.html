@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>دوز چهارتایی آنلاین</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: Tahoma, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; min-height: 100vh; background: #0f172a; color: #f8fafc;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px;
+    }
+    .card {
+      width: 100%; max-width: 420px; background: #1e293b; border-radius: 18px;
+      padding: 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.4); text-align: center;
+    }
+    h1 { margin: 0 0 12px; font-size: 20px; color: #38bdf8; }
+    input {
+      width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #334155;
+      background: #0f172a; color: #fff; font-size: 16px; text-align: center; margin-bottom: 10px;
+    }
+    button {
+      width: 100%; padding: 12px; border: none; border-radius: 12px; font-size: 15px;
+      font-weight: bold; cursor: pointer; margin-top: 6px; transition: 0.15s;
+    }
+    .btn-primary { background: #38bdf8; color: #0f172a; }
+    .btn-secondary { background: #334155; color: #f8fafc; }
+    .btn-success { background: #22c55e; color: #052e16; }
+    button:active { transform: scale(0.97); }
+    .hidden { display: none !important; }
+    .status {
+      background: #0f172a; padding: 10px; border-radius: 12px; margin-bottom: 12px;
+      font-size: 14px; line-height: 1.6;
+    }
+    .room-badge {
+      display: inline-block; background: #334155; padding: 4px 10px; border-radius: 8px;
+      font-family: monospace; font-size: 16px; letter-spacing: 2px; color: #facc15; margin-right: 6px;
+    }
+    .board {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+      background: #1d4ed8; padding: 8px; border-radius: 14px;
+      box-shadow: inset 0 4px 10px rgba(0,0,0,0.4);
+    }
+    .cell {
+      aspect-ratio: 1; background: #0f172a; border-radius: 50%; cursor: pointer;
+      transition: background 0.15s, transform 0.15s; position: relative;
+    }
+    .cell.p1 { background: radial-gradient(circle at 30% 30%, #f87171, #dc2626); }
+    .cell.p2 { background: radial-gradient(circle at 30% 30%, #fde047, #eab308); }
+    .cell.win { box-shadow: 0 0 0 3px #fff, 0 0 14px #fff; }
+    .players {
+      display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 13px;
+    }
+    .p-tag { padding: 6px 10px; border-radius: 10px; background: #0f172a; }
+    .p-tag.active { outline: 2px solid #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🔴 دوز چهارتایی آنلاین 🟡</h1>
+
+    <!-- لابی -->
+    <div id="lobby">
+      <input id="playerName" placeholder="اسمت چیه؟" maxlength="16" />
+      <button class="btn-primary" id="createBtn">ساخت اتاق جدید</button>
+      <div style="margin: 12px 0; color: #94a3b8; font-size: 13px;">— یا —</div>
+      <input id="roomInput" placeholder="کد ۴ رقمی اتاق رو بزن" inputmode="numeric" maxlength="4" />
+      <button class="btn-secondary" id="joinBtn">ورود به اتاق</button>
+    </div>
+
+    <!-- صفحه بازی -->
+    <div id="gameArea" class="hidden">
+      <div class="status" id="statusBox">در حال اتصال...</div>
+      <div class="players">
+        <div class="p-tag" id="p1Tag">🔴 بازیکن ۱</div>
+        <div class="p-tag" id="p2Tag">🟡 منتظر حریف...</div>
+      </div>
+      <div class="board" id="board"></div>
+      <button class="btn-success hidden" id="rematchBtn">🔄 بازی مجدد</button>
+      <button class="btn-secondary" id="leaveBtn">خروج به منو</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, get, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDcC_JgHxo7jZyGe-RhOe73iHkHvqpI21M",
+      authDomain: "connect-four-game-3f4a6.firebaseapp.com",
+      databaseURL: "https://connect-four-game-3f4a6-default-rtdb.firebaseio.com",
+      projectId: "connect-four-game-3f4a6",
+      storageBucket: "connect-four-game-3f4a6.firebasestorage.app",
+      messagingSenderId: "873654921103",
+      appId: "1:873654921103:web:1ecdf15ba4b7d87265cdfa"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // اتصال به تلگرام
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+    const tgUser = tg?.initDataUnsafe?.user?.first_name || "";
+    const nameInput = document.getElementById("playerName");
+    if (tgUser) nameInput.value = tgUser;
+
+    const ROWS = 6, COLS = 7;
+    let roomId = null, myRole = 0, unsub = null, currentState = null;
+
+    const lobby = document.getElementById("lobby");
+    const gameArea = document.getElementById("gameArea");
+    const boardEl = document.getElementById("board");
+    const statusBox = document.getElementById("statusBox");
+    const p1Tag = document.getElementById("p1Tag");
+    const p2Tag = document.getElementById("p2Tag");
+    const rematchBtn = document.getElementById("rematchBtn");
+
+    function emptyBoard() { return Array(ROWS * COLS).fill(0); }
+
+    function checkWin(b) {
+      const idx = (r, c) => r * COLS + c;
+      const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const p = b[idx(r, c)];
+          if (!p) continue;
+          for (const [dr, dc] of dirs) {
+            const cells = [idx(r, c)];
+            for (let k = 1; k < 4; k++) {
+              const nr = r + dr * k, nc = c + dc * k;
+              if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || b[idx(nr, nc)] !== p) break;
+              cells.push(idx(nr, nc));
+            }
+            if (cells.length === 4) return { winner: p, cells };
+          }
+        }
+      }
+      if (b.every(v => v !== 0)) return { winner: 3, cells: [] }; // مساوی
+      return { winner: 0, cells: [] };
+    }
+
+    function renderBoard(state) {
+      boardEl.innerHTML = "";
+      const winSet = new Set(state.winCells || []);
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const i = r * COLS + c;
+          const cell = document.createElement("div");
+          cell.className = "cell" + (state.board[i] === 1 ? " p1" : state.board[i] === 2 ? " p2" : "") + (winSet.has(i) ? " win" : "");
+          cell.onclick = () => makeMove(c);
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    async function makeMove(col) {
+      if (!currentState || !currentState.p2 || currentState.winner) return;
+      if (currentState.turn !== myRole) return;
+      const b = [...currentState.board];
+      let targetRow = -1;
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (b[r * COLS + col] === 0) { targetRow = r; break; }
+      }
+      if (targetRow === -1) return;
+      b[targetRow * COLS + col] = myRole;
+      const res = checkWin(b);
+      await update(ref(db, "rooms/" + roomId), {
+        board: b,
+        turn: myRole === 1 ? 2 : 1,
+        winner: res.winner,
+        winCells: res.cells
+      });
+    }
+
+    function listenRoom(id) {
+      roomId = id;
+      lobby.classList.add("hidden");
+      gameArea.classList.remove("hidden");
+      unsub = onValue(ref(db, "rooms/" + roomId), (snap) => {
+        const s = snap.val();
+        if (!s) return;
+        currentState = s;
+        p1Tag.textContent = "🔴 " + s.p1;
+        p2Tag.textContent = s.p2 ? "🟡 " + s.p2 : "🟡 منتظر حریف...";
+        p1Tag.classList.toggle("active", !s.winner && s.p2 && s.turn === 1);
+        p2Tag.classList.toggle("active", !s.winner && s.p2 && s.turn === 2);
+
+        if (!s.p2) {
+          statusBox.innerHTML = `کد اتاق رو بفرست واسه حریف: <span class="room-badge">${roomId}</span>`;
+          rematchBtn.classList.add("hidden");
+        } else if (s.winner === 3) {
+          statusBox.textContent = "🤝 بازی مساوی شد!";
+          rematchBtn.classList.remove("hidden");
+        } else if (s.winner) {
+          const wName = s.winner === 1 ? s.p1 : s.p2;
+          statusBox.textContent = s.winner === myRole ? `🏆 ایول! بردی (${wName})` : `😅 ${wName} برد!`;
+          rematchBtn.classList.remove("hidden");
+        } else {
+          statusBox.textContent = s.turn === myRole ? "🎯 نوبت توئه!" : "⏳ نوبت حریفه...";
+          rematchBtn.classList.add("hidden");
+        }
+        renderBoard(s);
+      });
+    }
+
+    document.getElementById("createBtn").onclick = async () => {
+      const name = nameInput.value.trim() || "بازیکن ۱";
+      const id = String(Math.floor(1000 + Math.random() * 9000));
+      myRole = 1;
+      await set(ref(db, "rooms/" + id), {
+        p1: name, p2: "", board: emptyBoard(), turn: 1, winner: 0, winCells: []
+      });
+      listenRoom(id);
+    };
+
+    document.getElementById("joinBtn").onclick = async () => {
+      const id = document.getElementById("roomInput").value.trim();
+      if (id.length !== 4) return alert("کد ۴ رقمی رو درست بزن!");
+      const snap = await get(ref(db, "rooms/" + id));
+      if (!snap.exists()) return alert("اتاقی با این کد پیدا نشد!");
+      const data = snap.val();
+      if (data.p2) return alert("این اتاق پر شده!");
+      const name = nameInput.value.trim() || "بازیکن ۲";
+      myRole = 2;
+      await update(ref(db, "rooms/" + id), { p2: name });
+      listenRoom(id);
+    };
+
+    rematchBtn.onclick = async () => {
+      await update(ref(db, "rooms/" + roomId), {
+        board: emptyBoard(), turn: 1, winner: 0, winCells: []
+      });
+    };
+
+    document.getElementById("leaveBtn").onclick = () => {
+      if (unsub) unsub();
+      roomId = null; currentState = null;
+      gameArea.classList.add("hidden");
+      lobby.classList.remove("hidden");
+    };
+  </script>
+</body>
+</html>
