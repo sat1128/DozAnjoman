@@ -1,196 +1,602 @@
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>دوز چهارتایی Pro</title>
+/* === متغیرهای تم === */
+:root {
+  --bg: #0b1120;
+  --card: #151f32;
+  --card-border: rgba(255, 255, 255, 0.08);
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-2: #818cf8;
+  --board-bg: #1e3a8a;
+  --board-border: #3b82f6;
+  --slot-bg: #0b1120;
+  --input-bg: #0f172a;
+}
 
-  <!-- فونت فارسی وزیرمتن -->
-  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+body[data-theme="wood"] {
+  --bg: #261811;
+  --card: #3b2418;
+  --card-border: rgba(255, 215, 170, 0.14);
+  --text: #fef3c7;
+  --muted: #d6b89c;
+  --accent: #f59e0b;
+  --accent-2: #d97706;
+  --board-bg: #78350f;
+  --board-border: #b45309;
+  --slot-bg: #261811;
+  --input-bg: #2e1c12;
+}
 
-  <!-- SDK تلگرام و فایربیس -->
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-</head>
-<body data-theme="neon" data-skin="classic">
-  <canvas id="confetti-canvas"></canvas>
+body[data-theme="light"] {
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --card-border: rgba(15, 23, 42, 0.08);
+  --text: #0f172a;
+  --muted: #64748b;
+  --accent: #0284c7;
+  --accent-2: #4f46e5;
+  --board-bg: #2563eb;
+  --board-border: #1d4ed8;
+  --slot-bg: #e2e8f0;
+  --input-bg: #f8fafc;
+}
 
-  <!-- صفحه لابی (منوی اصلی) -->
-  <main id="screen-lobby" class="screen active">
-    <header class="lobby-header">
-      <div class="brand">
-        <div class="brand-icons">
-          <span class="mini-disc p1"></span>
-          <span class="mini-disc p2"></span>
-        </div>
-        <div>
-          <h1>دوز چهارتایی <span class="badge-pro">PRO</span></h1>
-          <p id="user-greeting" class="subtitle">خوش اومدی!</p>
-        </div>
-      </div>
-      <button id="btn-open-settings" class="icon-btn" title="تنظیمات و ظاهر">⚙️</button>
-    </header>
+body[data-theme="telegram"] {
+  --bg: var(--tg-theme-bg-color, #17212b);
+  --card: var(--tg-theme-secondary-bg-color, #232e3c);
+  --card-border: rgba(255, 255, 255, 0.08);
+  --text: var(--tg-theme-text-color, #f5f5f5);
+  --muted: var(--tg-theme-hint-color, #708499);
+  --accent: var(--tg-theme-button-color, #5288c1);
+  --accent-2: #3b82f6;
+  --board-bg: #243447;
+  --board-border: var(--tg-theme-button-color, #5288c1);
+  --slot-bg: var(--tg-theme-bg-color, #17212b);
+  --input-bg: var(--tg-theme-bg-color, #17212b);
+}
 
-    <section class="card">
-      <label class="input-label" for="player-name-input">نام نمایشی شما</label>
-      <input id="player-name-input" type="text" maxlength="18" placeholder="اسمت چیه؟" />
-    </section>
+/* === اسکین مهره‌ها === */
+body[data-skin="classic"] {
+  --p1-color: radial-gradient(circle at 30% 30%, #ff6b6b, #dc2626 70%);
+  --p1-glow: rgba(239, 68, 68, 0.65);
+  --p2-color: radial-gradient(circle at 30% 30%, #fde047, #eab308 70%);
+  --p2-glow: rgba(234, 179, 8, 0.65);
+}
 
-    <!-- بازی آنلاین -->
-    <section class="card">
-      <h2 class="section-title">🌐 بازی آنلاین</h2>
+body[data-skin="cyber"] {
+  --p1-color: radial-gradient(circle at 30% 30%, #f472b6, #db2777 70%);
+  --p1-glow: rgba(236, 72, 153, 0.75);
+  --p2-color: radial-gradient(circle at 30% 30%, #22d3ee, #0284c7 70%);
+  --p2-glow: rgba(34, 211, 238, 0.75);
+}
 
-      <button id="btn-quick-match" class="btn btn-gradient">
-        ⚡ جستجوی حریف تصادفی
-      </button>
+body[data-skin="fireice"] {
+  --p1-color: radial-gradient(circle at 30% 30%, #fb923c, #ea580c 70%);
+  --p1-glow: rgba(249, 115, 22, 0.75);
+  --p2-color: radial-gradient(circle at 30% 30%, #bae6fd, #38bdf8 70%);
+  --p2-glow: rgba(56, 189, 248, 0.75);
+}
 
-      <div id="quick-match-status" class="match-status hidden">
-        <div class="spinner"></div>
-        <span>در حال پیدا کردن حریف آنلاین...</span>
-        <button id="btn-cancel-match" class="btn-text-danger">لغو</button>
-      </div>
+body[data-skin="royal"] {
+  --p1-color: radial-gradient(circle at 30% 30%, #34d399, #059669 70%);
+  --p1-glow: rgba(16, 185, 129, 0.7);
+  --p2-color: radial-gradient(circle at 30% 30%, #fbbf24, #b45309 70%);
+  --p2-glow: rgba(245, 158, 11, 0.7);
+}
 
-      <button id="btn-create-room" class="btn btn-primary">
-        ➕ ساخت اتاق خصوصی و دعوت دوست
-      </button>
+/* === پایه === */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: "Vazirmatn", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
 
-      <div class="divider"><span>یا ورود با کد اتاق / تماشا</span></div>
+body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  overflow-x: hidden;
+  transition: background 0.25s, color 0.25s;
+}
 
-      <div class="join-row">
-        <input id="room-code-input" type="tel" maxlength="4" placeholder="کد ۴ رقمی" />
-        <button id="btn-join-room" class="btn btn-secondary">ورود</button>
-      </div>
-    </section>
+#confetti-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999;
+}
 
-    <!-- بازی با ربات -->
-    <section class="card">
-      <h2 class="section-title">🤖 بازی با هوش مصنوعی</h2>
-      <div class="ai-grid">
-        <button class="btn ai-btn" data-level="easy">😊 آسان</button>
-        <button class="btn ai-btn" data-level="medium">🧠 متوسط</button>
-        <button class="btn ai-btn" data-level="hard">🔥 سخت</button>
-      </div>
-    </section>
-  </main>
+.screen {
+  display: none;
+  width: 100%;
+  max-width: 460px;
+  padding: 16px;
+  flex-direction: column;
+  gap: 14px;
+}
 
-  <!-- صفحه بازی -->
-  <main id="screen-game" class="screen">
-    <header class="game-topbar">
-      <button id="btn-leave-game" class="icon-btn" title="خروج">↩️</button>
-      <div class="room-info">
-        <span id="room-badge" class="pill">اتاق ----</span>
-        <span id="spectator-badge" class="pill pill-warn hidden">👁️ تماشاگر</span>
-      </div>
-      <div class="topbar-actions">
-        <button id="btn-share-room" class="icon-btn" title="دعوت دوست در تلگرام">📤</button>
-        <button id="btn-game-settings" class="icon-btn" title="تنظیمات">⚙️</button>
-      </div>
-    </header>
+.screen.active {
+  display: flex;
+}
 
-    <!-- جدول امتیاز داخل اتاق -->
-    <section class="scoreboard">
-      <div id="p1-card" class="player-card">
-        <span class="score-disc p1"></span>
-        <div class="player-meta">
-          <span id="p1-name" class="player-name">بازیکن ۱</span>
-          <span id="p1-score" class="player-score">0</span>
-        </div>
-      </div>
+.hidden {
+  display: none !important;
+}
 
-      <div class="vs-box">
-        <span class="vs-label">VS</span>
-        <span id="timer-text" class="timer-text">25s</span>
-      </div>
+/* === هدر و کارت‌ها === */
+.lobby-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 2px;
+}
 
-      <div id="p2-card" class="player-card">
-        <div class="player-meta right">
-          <span id="p2-name" class="player-name">در انتظار...</span>
-          <span id="p2-score" class="player-score">0</span>
-        </div>
-        <span class="score-disc p2"></span>
-      </div>
-    </section>
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 
-    <!-- نوار تایمر و وضعیت نوبت -->
-    <div class="timer-track">
-      <div id="timer-bar-fill" class="timer-fill"></div>
-    </div>
-    <div id="turn-status" class="turn-status">در حال آماده‌سازی...</div>
+.brand-icons {
+  display: flex;
+  gap: 4px;
+}
 
-    <!-- صفحه بازی دوز -->
-    <div class="board-wrapper">
-      <div id="reaction-toast" class="reaction-toast"></div>
-      <div id="board" class="board"></div>
-    </div>
+.mini-disc, .score-disc {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
 
-    <!-- نوار ایموجی سریع -->
-    <div id="reactions-bar" class="reactions-bar">
-      <button class="react-btn" data-emoji="🔥">🔥</button>
-      <button class="react-btn" data-emoji="😂">😂</button>
-      <button class="react-btn" data-emoji="🤔">🤔</button>
-      <button class="react-btn" data-emoji="👏">👏</button>
-      <button class="react-btn" data-emoji="😤">😤</button>
-      <button class="react-btn" data-emoji="🤯">🤯</button>
-    </div>
+.mini-disc.p1, .score-disc.p1 { background: var(--p1-color); box-shadow: 0 0 8px var(--p1-glow); }
+.mini-disc.p2, .score-disc.p2 { background: var(--p2-color); box-shadow: 0 0 8px var(--p2-glow); }
 
-    <!-- پنجره پایان دست -->
-    <div id="game-over-overlay" class="overlay hidden">
-      <div class="modal-card center">
-        <div id="winner-emoji" class="winner-emoji">🏆</div>
-        <h2 id="winner-title">برنده شدی!</h2>
-        <p id="winner-subtitle" class="subtitle"></p>
-        <div class="modal-actions">
-          <button id="btn-rematch" class="btn btn-primary">🔄 دست بعدی</button>
-          <button id="btn-back-lobby" class="btn btn-secondary">🏠 منوی اصلی</button>
-        </div>
-      </div>
-    </div>
-  </main>
+h1 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 
-  <!-- پنجره تنظیمات (تم، رنگ مهره، صدا و ویبره) -->
-  <div id="settings-modal" class="overlay hidden">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2>🎨 ظاهر و تنظیمات</h2>
-        <button id="btn-close-settings" class="icon-btn">✖️</button>
-      </div>
+.badge-pro {
+  font-size: 0.65rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
 
-      <div class="setting-group">
-        <span class="setting-label">تم صفحه</span>
-        <div class="options-grid">
-          <button class="chip theme-option" data-theme="neon">🌌 نئون شب</button>
-          <button class="chip theme-option" data-theme="wood">🪵 کلاسیک چوبی</button>
-          <button class="chip theme-option" data-theme="light">☀️ مینیمال روشن</button>
-          <button class="chip theme-option" data-theme="telegram">✈️ تم تلگرام</button>
-        </div>
-      </div>
+.subtitle {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
 
-      <div class="setting-group">
-        <span class="setting-label">طرح و رنگ مهره‌ها</span>
-        <div class="options-grid">
-          <button class="chip skin-option" data-skin="classic">🔴🟡 کلاسیک</button>
-          <button class="chip skin-option" data-skin="cyber">🩷🩵 نئونی</button>
-          <button class="chip skin-option" data-skin="fireice">🔥❄️ آتش و یخ</button>
-          <button class="chip skin-option" data-skin="royal">🟢🟠 زمرد و طلا</button>
-        </div>
-      </div>
+.card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 
-      <div class="setting-group toggles">
-        <label class="toggle-row">
-          <span>🔊 افکت‌های صوتی</span>
-          <input id="toggle-sound" type="checkbox" checked />
-        </label>
-        <label class="toggle-row">
-          <span>📳 ویبره تلگرام (Haptic)</span>
-          <input id="toggle-haptic" type="checkbox" checked />
-        </label>
-      </div>
-    </div>
-  </div>
+.section-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
 
-  <script src="firebase-config.js"></script>
-  <script src="app.js"></script>
-</body>
-</html>
+.input-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+input[type="text"], input[type="tel"] {
+  width: 100%;
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 0.95rem;
+  outline: none;
+  text-align: center;
+}
+
+input:focus {
+  border-color: var(--accent);
+}
+
+/* === دکمه‌ها === */
+.btn {
+  border: none;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: #fff;
+  transition: transform 0.12s, opacity 0.15s;
+}
+
+.btn:active { transform: scale(0.97); }
+
+.btn-primary { background: var(--accent); color: #0b1120; }
+.btn-gradient { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
+.btn-secondary { background: rgba(148, 163, 184, 0.2); color: var(--text); }
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.divider::before, .divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--card-border);
+}
+
+.join-row {
+  display: flex;
+  gap: 8px;
+}
+.join-row input { flex: 1; letter-spacing: 3px; font-weight: 700; }
+.join-row .btn { min-width: 86px; }
+
+.ai-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.ai-btn {
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text);
+  border: 1px solid var(--card-border);
+  font-size: 0.85rem;
+  padding: 10px 6px;
+}
+
+/* === وضعیت جستجوی حریف === */
+.match-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 0.85rem;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--accent);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.btn-text-danger {
+  background: none;
+  border: none;
+  color: #f87171;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* === صفحه بازی === */
+.game-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.room-info, .topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pill {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.pill-warn {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: #f59e0b;
+  color: #fbbf24;
+}
+
+.scoreboard {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.player-card {
+  background: var(--card);
+  border: 2px solid transparent;
+  border-radius: 14px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.player-card.active-turn {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.player-meta {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.player-meta.right {
+  margin-right: auto;
+  text-align: left;
+  align-items: flex-end;
+}
+
+.player-name {
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 90px;
+}
+
+.player-score {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.vs-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.vs-label { font-size: 0.7rem; color: var(--muted); font-weight: 800; }
+.timer-text { font-size: 0.85rem; font-weight: 800; color: var(--accent); }
+
+.timer-track {
+  width: 100%;
+  height: 5px;
+  background: var(--card);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.timer-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 1s linear;
+}
+
+.turn-status {
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+  min-height: 24px;
+}
+
+/* === صفحه دوز === */
+.board-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  background: var(--board-bg);
+  border: 3px solid var(--board-border);
+  border-radius: 18px;
+  padding: 10px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+  direction: ltr;
+}
+
+.cell {
+  aspect-ratio: 1 / 1;
+  background: var(--slot-bg);
+  border-radius: 50%;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+.disc {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  transform: scale(0.94);
+}
+
+.disc.p1 { background: var(--p1-color); box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.35); }
+.disc.p2 { background: var(--p2-color); box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.35); }
+
+.disc.drop {
+  animation: dropAnim 0.32s cubic-bezier(0.25, 0.9, 0.35, 1.15);
+}
+
+.disc.win {
+  animation: winPulse 0.7s ease-in-out infinite alternate;
+  outline: 3px solid #fff;
+}
+
+@keyframes dropAnim {
+  0% { transform: translateY(-280%) scale(0.94); opacity: 0.6; }
+  80% { transform: translateY(4%) scale(0.94); opacity: 1; }
+  100% { transform: translateY(0) scale(0.94); }
+}
+
+@keyframes winPulse {
+  from { transform: scale(0.88); filter: brightness(1); }
+  to { transform: scale(1.02); filter: brightness(1.3); }
+}
+
+/* === ایموجی سریع === */
+.reactions-bar {
+  display: flex;
+  justify-content: space-between;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 6px 10px;
+}
+
+.react-btn {
+  background: none;
+  border: none;
+  font-size: 1.45rem;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 10px;
+  transition: transform 0.12s;
+}
+.react-btn:active { transform: scale(1.3); }
+
+.reaction-toast {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  background: rgba(15, 23, 42, 0.88);
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0;
+  transition: all 0.25s ease;
+  white-space: nowrap;
+}
+.reaction-toast.show {
+  transform: translate(-50%, -65%) scale(1);
+  opacity: 1;
+}
+
+/* === مودال‌ها === */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  z-index: 50;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 22px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-card.center { text-align: center; }
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.winner-emoji { font-size: 3rem; }
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+}
+.modal-actions .btn { flex: 1; }
+
+.setting-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setting-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.options-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.chip {
+  background: var(--input-bg);
+  color: var(--text);
+  border: 2px solid var(--card-border);
+  border-radius: 12px;
+  padding: 10px 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.chip.selected {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.toggle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+  padding: 4px 0;
+}
+.toggle-row input { width: 18px; height: 18px; accent-color: var(--accent); }
