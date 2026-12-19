@@ -115,7 +115,6 @@ function getPeriodKeys() {
   const m = String(now.getMonth() + 1).padStart(2, "0");
   const d = String(now.getDate()).padStart(2, "0");
 
-  // محاسبه شماره هفته سال
   const start = new Date(y, 0, 1);
   const diffDays = Math.floor((now - start) / 86400000);
   const week = String(Math.ceil((diffDays + start.getDay() + 1) / 7)).padStart(2, "0");
@@ -159,12 +158,10 @@ function renderProfileUI() {
   const total = (myProfile.wins || 0) + (myProfile.losses || 0) + (myProfile.draws || 0);
   const winRate = total ? Math.round(((myProfile.wins || 0) / total) * 100) : 0;
 
-  // نوار لابی
   $("lobby-rank-icon").textContent = current.icon;
   $("lobby-rank-name").textContent = current.name;
   $("lobby-points").textContent = `${myProfile.points || 0} امتیاز`;
 
-  // مودال پروفایل
   $("prof-rank-icon").textContent = current.icon;
   $("prof-name").textContent = getPlayerName();
   $("prof-rank-badge").textContent = `${current.name} • ${myProfile.points || 0} امتیاز`;
@@ -181,7 +178,6 @@ function renderProfileUI() {
 
 // === ثبت نتیجه بازی در فایربیس (پروفایل + لیدربوردها) ===
 function recordMatchResult(outcome) {
-  // outcome: 'win' | 'loss' | 'draw'
   if (state.myRole === 0 || state.resultRecorded) return 0;
   state.resultRecorded = true;
 
@@ -201,7 +197,6 @@ function recordMatchResult(outcome) {
   const isLoss = outcome === "loss" ? 1 : 0;
   const isDraw = outcome === "draw" ? 1 : 0;
 
-  // ۱. آپدیت پروفایل کلی بازیکن
   db.ref(`players/${USER_ID}`).transaction((curr) => {
     const p = curr || { points: 0, wins: 0, losses: 0, draws: 0, streak: 0, bestStreak: 0 };
     const newStreak = isWin ? (p.streak || 0) + 1 : 0;
@@ -217,7 +212,6 @@ function recordMatchResult(outcome) {
     };
   });
 
-  // ۲. آپدیت لیدربوردهای روزانه، هفتگی و ماهانه
   if (pts > 0) {
     const keys = getPeriodKeys();
     const paths = [
@@ -642,4 +636,13 @@ function minimax(grid, depth, alpha, beta, maximizing) {
       beta = Math.min(beta, val);
       if (beta <= alpha) break;
     }
-    re
+    return minEval;
+  }
+}
+
+function evaluateGrid(grid) {
+  let score = 0;
+  for (let r = 0; r < ROWS; r++) {
+    if (grid[r][3] === 2) score += 4;
+    if (grid[r][3] === 1) score -= 4;
+  
