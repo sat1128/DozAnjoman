@@ -4,6 +4,14 @@ const COLS = 7;
 const TURN_SECONDS = 25;
 const EMPTY_BOARD = "0".repeat(ROWS * COLS);
 
+const RANKS = [
+  { name: "برنز", icon: "🥉", min: 0 },
+  { name: "نقره", icon: "🥈", min: 50 },
+  { name: "طلا", icon: "🥇", min: 150 },
+  { name: "پلاتینیوم", icon: "💎", min: 350 },
+  { name: "استاد بزرگ", icon: "👑", min: 700 },
+];
+
 // === تلگرام ===
 const tg = window.Telegram ? window.Telegram.WebApp : null;
 if (tg) {
@@ -27,18 +35,29 @@ const prefs = {
   haptic: localStorage.getItem("doz_haptic") !== "false",
 };
 
+// === پروفایل کاربر ===
+let myProfile = {
+  name: tgUser?.first_name || localStorage.getItem("doz_name") || "بازیکن",
+  points: 0,
+  wins: 0,
+  losses: 0,
+  draws: 0,
+  streak: 0,
+  bestStreak: 0,
+};
+
 // === وضعیت بازی ===
 const state = {
-  mode: null,          // 'online' | 'ai'
-  aiLevel: "medium",   // 'easy' | 'medium' | 'hard'
+  mode: null,
+  aiLevel: "medium",
   roomCode: null,
-  myRole: 0,           // 1 (P1), 2 (P2), 0 (Spectator)
+  myRole: 0,
   boardStr: EMPTY_BOARD,
   lastMoveIdx: -1,
   turn: 1,
   startingTurn: 1,
-  status: "waiting",   // 'waiting' | 'playing' | 'finished'
-  winner: 0,           // 0 none, 1, 2, 3 draw
+  status: "waiting",
+  winner: 0,
   winCells: [],
   p1Name: "بازیکن ۱",
   p2Name: "در انتظار...",
@@ -49,6 +68,7 @@ const state = {
   lastReactionTime: 0,
   matchQueueRef: null,
   aiThinking: false,
+  resultRecorded: false,
 };
 
 // === عناصر صفحه ===
@@ -73,17 +93,202 @@ const els = {
   timerText: $("timer-text"),
   timerFill: $("timer-bar-fill"),
   turnStatus: $("turn-status"),
-  reactionsBar: $("reactions-bar"),
   reactionToast: $("reaction-toast"),
   gameOver: $("game-over-overlay"),
   winnerEmoji: $("winner-emoji"),
   winnerTitle: $("winner-title"),
   winnerSub: $("winner-subtitle"),
+  pointsBadge: $("points-earned-badge"),
   rematchBtn: $("btn-rematch"),
   settingsModal: $("settings-modal"),
+  profileModal: $("profile-modal"),
+  lbModal: $("leaderboard-modal"),
+  lbList: $("lb-list"),
   toggleSound: $("toggle-sound"),
   toggleHaptic: $("toggle-haptic"),
 };
+
+// === کلیدهای زمانی برای لیدربورد (روزانه، هفتگی، ماهانه) ===
+function getPeriodKeys() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+
+  // محاسبه شماره هفته سال
+  const start = new Date(y, 0, 1);
+  const diffDays = Math.floor((now - start) / 86400000);
+  const week = String(Math.ceil((diffDays + start.getDay() + 1) / 7)).padStart(2, "0");
+
+  return {
+    daily: `${y}-${m}-${d}`,
+    weekly: `${y}-W${week}`,
+    monthly: `${y}-${m}`,
+  };
+}
+
+// === محاسبه رنک ===
+function getRankInfo(points) {
+  let idx = 0;
+  for (let i = RANKS.length - 1; i >= 0; i--) {
+    if (points >= RANKS[i].min) {
+      idx = i;
+      break;
+    }
+  }
+  const current = RANKS[idx];
+  const next = RANKS[idx + 1] || null;
+  const progress = next
+    ? Math.min(100, Math.round(((points - current.min) / (next.min - current.min)) * 100))
+    : 100;
+  return { current, next, progress };
+}
+
+// === بارگذاری و نمایش پروفایل ===
+function loadMyProfile() {
+  db.ref(`players/${USER_ID}`).on("value", (snap) => {
+    if (snap.exists()) {
+      myProfile = { ...myProfile, ...snap.val() };
+    }
+    renderProfileUI();
+  });
+}
+
+function renderProfileUI() {
+  const { current, next, progress } = getRankInfo(myProfile.points || 0);
+  const total = (myProfile.wins || 0) + (myProfile.losses || 0) + (myProfile.draws || 0);
+  const winRate = total ? Math.round(((myProfile.wins || 0) / total) * 100) : 0;
+
+  // نوار لابی
+  $("lobby-rank-icon").textContent = current.icon;
+  $("lobby-rank-name").textContent = current.name;
+  $("lobby-points").textContent = `${myProfile.points || 0} امتیاز`;
+
+  // مودال پروفایل
+  $("prof-rank-icon").textContent = current.icon;
+  $("prof-name").textContent = getPlayerName();
+  $("prof-rank-badge").textContent = `${current.name} • ${myProfile.points || 0} امتیاز`;
+  $("prof-rank-fill").style.width = `${progress}%`;
+  $("prof-next-rank").textContent = next
+    ? `${next.min - (myProfile.points || 0)} امتیاز تا ${next.name} ${next.icon}`
+    : "به بالاترین سطح رسیدی! 👑";
+
+  $("stat-games").textContent = total;
+  $("stat-winrate").textContent = `${winRate}%`;
+  $("stat-wins").textContent = myProfile.wins || 0;
+  $("stat-streak").textContent = `${myProfile.bestStreak || 0} 🔥`;
+}
+
+// === ثبت نتیجه بازی در فایربیس (پروفایل + لیدربوردها) ===
+function recordMatchResult(outcome) {
+  // outcome: 'win' | 'loss' | 'draw'
+  if (state.myRole === 0 || state.resultRecorded) return 0;
+  state.resultRecorded = true;
+
+  let pts = 0;
+  if (state.mode === "online") {
+    pts = outcome === "win" ? 15 : outcome === "draw" ? 5 : 2;
+  } else {
+    if (outcome === "win") {
+      pts = state.aiLevel === "hard" ? 8 : state.aiLevel === "medium" ? 4 : 2;
+    } else if (outcome === "draw") {
+      pts = 1;
+    }
+  }
+
+  const name = getPlayerName();
+  const isWin = outcome === "win" ? 1 : 0;
+  const isLoss = outcome === "loss" ? 1 : 0;
+  const isDraw = outcome === "draw" ? 1 : 0;
+
+  // ۱. آپدیت پروفایل کلی بازیکن
+  db.ref(`players/${USER_ID}`).transaction((curr) => {
+    const p = curr || { points: 0, wins: 0, losses: 0, draws: 0, streak: 0, bestStreak: 0 };
+    const newStreak = isWin ? (p.streak || 0) + 1 : 0;
+    return {
+      name,
+      points: (p.points || 0) + pts,
+      wins: (p.wins || 0) + isWin,
+      losses: (p.losses || 0) + isLoss,
+      draws: (p.draws || 0) + isDraw,
+      streak: newStreak,
+      bestStreak: Math.max(p.bestStreak || 0, newStreak),
+      updatedAt: Date.now(),
+    };
+  });
+
+  // ۲. آپدیت لیدربوردهای روزانه، هفتگی و ماهانه
+  if (pts > 0) {
+    const keys = getPeriodKeys();
+    const paths = [
+      `leaderboards/daily/${keys.daily}/${USER_ID}`,
+      `leaderboards/weekly/${keys.weekly}/${USER_ID}`,
+      `leaderboards/monthly/${keys.monthly}/${USER_ID}`,
+    ];
+    paths.forEach((path) => {
+      db.ref(path).transaction((curr) => ({
+        name,
+        points: ((curr && curr.points) || 0) + pts,
+        wins: ((curr && curr.wins) || 0) + isWin,
+      }));
+    });
+  }
+
+  return pts;
+}
+
+// === لود کردن جدول برترین‌ها ===
+async function loadLeaderboard(period = "daily") {
+  els.lbList.innerHTML = `<div class="lb-empty">در حال بارگذاری...</div>`;
+  const keys = getPeriodKeys();
+  const path =
+    period === "all"
+      ? "players"
+      : `leaderboards/${period}/${keys[period]}`;
+
+  try {
+    const snap = await db.ref(path).orderByChild("points").limitToLast(30).once("value");
+    const items = [];
+    snap.forEach((child) => {
+      const val = child.val();
+      if (val && (val.points || 0) > 0) {
+        items.push({ id: child.key, ...val });
+      }
+    });
+
+    items.sort((a, b) => (b.points || 0) - (a.points || 0));
+
+    if (!items.length) {
+      els.lbList.innerHTML = `<div class="lb-empty">هنوز کسی توی این بازه امتیازی نگرفته!<br>اولین نفر باش 🚀</div>`;
+      return;
+    }
+
+    const medals = ["🥇", "🥈", "🥉"];
+    els.lbList.innerHTML = items
+      .map((u, idx) => {
+        const pos = medals[idx] || `${idx + 1}`;
+        const isMe = u.id === USER_ID ? "me" : "";
+        return `
+          <div class="lb-row ${isMe}">
+            <div class="lb-left">
+              <span class="lb-pos">${pos}</span>
+              <div>
+                <div class="lb-name">${escapeHtml(u.name || "بازیکن")} ${isMe ? "(شما)" : ""}</div>
+                <div class="lb-wins">${u.wins || 0} برد</div>
+              </div>
+            </div>
+            <span class="lb-pts">${u.points} امتیاز</span>
+          </div>`;
+      })
+      .join("");
+  } catch (e) {
+    els.lbList.innerHTML = `<div class="lb-empty">خطا در دریافت اطلاعات!</div>`;
+  }
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
 
 // === موتور صدا و ویبره ===
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -115,7 +320,6 @@ function vibrate(type = "light") {
   }
 }
 
-// === تنظیمات ظاهر ===
 function applyPrefs() {
   document.body.dataset.theme = prefs.theme;
   document.body.dataset.skin = prefs.skin;
@@ -141,14 +345,10 @@ function strToGrid(str) {
   return g;
 }
 
-function gridToStr(grid) {
-  return grid.flat().join("");
-}
+function gridToStr(grid) { return grid.flat().join(""); }
 
 function getDropRow(grid, col) {
-  for (let r = ROWS - 1; r >= 0; r--) {
-    if (grid[r][col] === 0) return r;
-  }
+  for (let r = ROWS - 1; r >= 0; r--) if (grid[r][col] === 0) return r;
   return -1;
 }
 
@@ -162,16 +362,14 @@ function checkWinner(grid) {
         const cells = [[r, c]];
         for (let k = 1; k < 4; k++) {
           const nr = r + dr * k, nc = c + dc * k;
-          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && grid[nr][nc] === p) {
-            cells.push([nr, nc]);
-          } else break;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && grid[nr][nc] === p) cells.push([nr, nc]);
+          else break;
         }
         if (cells.length === 4) return { winner: p, cells: cells.map(([rr, cc]) => rr * COLS + cc) };
       }
     }
   }
-  const full = grid[0].every((v) => v !== 0);
-  if (full) return { winner: 3, cells: [] };
+  if (grid[0].every((v) => v !== 0)) return { winner: 3, cells: [] };
   return { winner: 0, cells: [] };
 }
 
@@ -190,7 +388,6 @@ function buildBoardDOM() {
   for (let i = 0; i < ROWS * COLS; i++) {
     const cell = document.createElement("div");
     cell.className = "cell";
-    cell.dataset.col = i % COLS;
     cell.addEventListener("click", () => handleColumnClick(i % COLS));
     els.board.appendChild(cell);
   }
@@ -205,7 +402,6 @@ function renderGame() {
   els.p1Card.classList.toggle("active-turn", state.status === "playing" && state.turn === 1);
   els.p2Card.classList.toggle("active-turn", state.status === "playing" && state.turn === 2);
 
-  // آپدیت خانه‌ها
   const cells = els.board.children;
   for (let i = 0; i < ROWS * COLS; i++) {
     const val = Number(state.boardStr[i]);
@@ -224,7 +420,6 @@ function renderGame() {
     }
   }
 
-  // متن وضعیت
   if (state.status === "waiting") {
     els.turnStatus.textContent = "⏳ منتظر ورود حریف... دکمه 📤 بالا رو بزن و دعوتش کن!";
   } else if (state.status === "playing") {
@@ -241,19 +436,25 @@ function renderGame() {
 }
 
 function showGameOverModal() {
+  const alreadyOpen = !els.gameOver.classList.contains("hidden");
   els.gameOver.classList.remove("hidden");
   els.rematchBtn.classList.toggle("hidden", state.myRole === 0);
 
+  if (alreadyOpen) return;
+
+  let earned = 0;
   if (state.winner === 3) {
     els.winnerEmoji.textContent = "🤝";
     els.winnerTitle.textContent = "مساوی شد!";
     els.winnerSub.textContent = "عجب رقابت نزدیکی بود!";
+    earned = recordMatchResult("draw");
   } else {
     const winnerName = state.winner === 1 ? state.p1Name : state.p2Name;
     if (state.myRole === state.winner) {
       els.winnerEmoji.textContent = "🏆";
       els.winnerTitle.textContent = "ایول! بردی!";
       els.winnerSub.textContent = `امتیاز اتاق: ${state.scores.p1} - ${state.scores.p2}`;
+      earned = recordMatchResult("win");
       playWinSound();
       vibrate("win");
       launchConfetti();
@@ -265,8 +466,16 @@ function showGameOverModal() {
       els.winnerEmoji.textContent = "😅";
       els.winnerTitle.textContent = `${winnerName} این دست رو برد!`;
       els.winnerSub.textContent = "دست بعدی جبران کن!";
+      earned = recordMatchResult("loss");
       vibrate("error");
     }
+  }
+
+  if (earned > 0) {
+    els.pointsBadge.textContent = `+${earned} امتیاز ثبت شد!`;
+    els.pointsBadge.classList.remove("hidden");
+  } else {
+    els.pointsBadge.classList.add("hidden");
   }
 }
 
@@ -287,7 +496,6 @@ function startTurnTimer() {
     updateTimerUI();
     if (state.timeLeft <= 0) {
       clearInterval(state.timerInterval);
-      // فقط بازیکنی که نوبتش بوده مهره تصادفی می‌ندازه
       if (state.turn === state.myRole && state.status === "playing") {
         const grid = strToGrid(state.boardStr);
         const validCols = [];
@@ -360,7 +568,7 @@ function applyLocalMove(newBoardStr, moveIdx, res) {
   renderGame();
 }
 
-// === هوش مصنوعی (آسان / متوسط / سخت با Minimax) ===
+// === هوش مصنوعی ===
 function makeAIMove() {
   const grid = strToGrid(state.boardStr);
   const validCols = [];
@@ -368,7 +576,6 @@ function makeAIMove() {
   if (!validCols.length) return;
 
   let chosenCol = validCols[0];
-
   if (state.aiLevel === "easy") {
     chosenCol = validCols[Math.floor(Math.random() * validCols.length)];
   } else if (state.aiLevel === "medium") {
@@ -392,17 +599,13 @@ function getBestCol(grid, depth) {
   const order = [3, 2, 4, 1, 5, 0, 6];
   let bestScore = -Infinity;
   let bestCol = order.find((c) => getDropRow(grid, c) !== -1);
-
   for (const c of order) {
     const r = getDropRow(grid, c);
     if (r === -1) continue;
     grid[r][c] = 2;
     const score = minimax(grid, depth - 1, -Infinity, Infinity, false);
     grid[r][c] = 0;
-    if (score > bestScore) {
-      bestScore = score;
-      bestCol = c;
-    }
+    if (score > bestScore) { bestScore = score; bestCol = c; }
   }
   return bestCol;
 }
@@ -439,401 +642,4 @@ function minimax(grid, depth, alpha, beta, maximizing) {
       beta = Math.min(beta, val);
       if (beta <= alpha) break;
     }
-    return minEval;
-  }
-}
-
-function evaluateGrid(grid) {
-  let score = 0;
-  for (let r = 0; r < ROWS; r++) {
-    if (grid[r][3] === 2) score += 4;
-    if (grid[r][3] === 1) score -= 4;
-  }
-  const scoreWindow = (w) => {
-    const ai = w.filter((x) => x === 2).length;
-    const hu = w.filter((x) => x === 1).length;
-    const em = w.filter((x) => x === 0).length;
-    if (ai === 3 && em === 1) return 12;
-    if (ai === 2 && em === 2) return 3;
-    if (hu === 3 && em === 1) return -14;
-    return 0;
-  };
-  for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS - 3; c++)
-      score += scoreWindow([grid[r][c], grid[r][c + 1], grid[r][c + 2], grid[r][c + 3]]);
-  for (let c = 0; c < COLS; c++)
-    for (let r = 0; r < ROWS - 3; r++)
-      score += scoreWindow([grid[r][c], grid[r + 1][c], grid[r + 2][c], grid[r + 3][c]]);
-  for (let r = 0; r < ROWS - 3; r++)
-    for (let c = 0; c < COLS - 3; c++)
-      score += scoreWindow([grid[r][c], grid[r + 1][c + 1], grid[r + 2][c + 2], grid[r + 3][c + 3]]);
-  for (let r = 3; r < ROWS; r++)
-    for (let c = 0; c < COLS - 3; c++)
-      score += scoreWindow([grid[r][c], grid[r - 1][c + 1], grid[r - 2][c + 2], grid[r - 3][c + 3]]);
-  return score;
-}
-
-// === شروع حالت ربات ===
-function startAIGame(level) {
-  state.mode = "ai";
-  state.aiLevel = level;
-  state.myRole = 1;
-  state.p1Name = getPlayerName();
-  const labels = { easy: "ربات آسان", medium: "ربات متوسط", hard: "ربات سخت 🔥" };
-  state.p2Name = labels[level];
-  state.scores = { p1: 0, p2: 0 };
-  state.startingTurn = 1;
-  resetLocalRound();
-  openGameScreen(`🤖 ${labels[level]}`, false, false);
-}
-
-function resetLocalRound() {
-  state.boardStr = EMPTY_BOARD;
-  state.lastMoveIdx = -1;
-  state.winner = 0;
-  state.winCells = [];
-  state.status = "playing";
-  state.turn = state.startingTurn;
-  state.aiThinking = false;
-  els.gameOver.classList.add("hidden");
-  renderGame();
-  startTurnTimer();
-  if (state.turn === 2) {
-    state.aiThinking = true;
-    renderGame();
-    setTimeout(() => makeAIMove(), 450);
-  }
-}
-
-// === حالت آنلاین (ساخت اتاق / ورود / تماشاگر) ===
-function generateRoomCode() {
-  return String(Math.floor(1000 + Math.random() * 9000));
-}
-
-async function createOnlineRoom(customCode = null) {
-  const code = customCode || generateRoomCode();
-  const name = getPlayerName();
-  const ref = db.ref(`rooms/${code}`);
-
-  await ref.set({
-    board: EMPTY_BOARD,
-    lastMove: -1,
-    turn: 1,
-    startingTurn: 1,
-    status: "waiting",
-    winner: 0,
-    winCells: [],
-    p1: { id: USER_ID, name },
-    p2: null,
-    scores: { p1: 0, p2: 0 },
-    createdAt: Date.now(),
-  });
-
-  attachOnlineRoom(code, 1);
-  return code;
-}
-
-async function joinOnlineRoom(code) {
-  const cleanCode = String(code).trim();
-  if (!/^\d{4}$/.test(cleanCode)) {
-    alert("کد اتاق باید دقیقاً ۴ رقم باشد.");
-    return;
-  }
-  const ref = db.ref(`rooms/${cleanCode}`);
-  const snap = await ref.once("value");
-  if (!snap.exists()) {
-    alert("اتاقی با این کد پیدا نشد!");
-    return;
-  }
-
-  const data = snap.val();
-  const name = getPlayerName();
-  let role = 0; // تماشاگر
-
-  if (data.p1 && data.p1.id === USER_ID) {
-    role = 1;
-  } else if (data.p2 && data.p2.id === USER_ID) {
-    role = 2;
-  } else if (!data.p2) {
-    role = 2;
-    await ref.update({
-      p2: { id: USER_ID, name },
-      status: "playing",
-      updatedAt: Date.now(),
-    });
-  } else {
-    role = 0; // هر دو نفر پر هستند -> حالت تماشاگر!
-  }
-
-  attachOnlineRoom(cleanCode, role);
-}
-
-function attachOnlineRoom(code, role) {
-  cleanupListeners();
-  state.mode = "online";
-  state.roomCode = code;
-  state.myRole = role;
-  state.roomRef = db.ref(`rooms/${code}`);
-  state.lastReactionTime = Date.now();
-
-  openGameScreen(`کد: ${code}`, true, role === 0);
-
-  let prevTurn = null;
-  let prevStatus = null;
-
-  state.roomRef.on("value", (snap) => {
-    const data = snap.val();
-    if (!data) return;
-
-    state.boardStr = data.board || EMPTY_BOARD;
-    state.lastMoveIdx = data.lastMove ?? -1;
-    state.turn = data.turn || 1;
-    state.startingTurn = data.startingTurn || 1;
-    state.status = data.status || "waiting";
-    state.winner = data.winner || 0;
-    state.winCells = data.winCells || [];
-    state.p1Name = data.p1?.name || "بازیکن ۱";
-    state.p2Name = data.p2?.name || "در انتظار...";
-    state.scores = data.scores || { p1: 0, p2: 0 };
-
-    if (state.status !== "finished") els.gameOver.classList.add("hidden");
-
-    if (prevTurn !== state.turn || prevStatus !== state.status) {
-      prevTurn = state.turn;
-      prevStatus = state.status;
-      startTurnTimer();
-    }
-
-    if (data.reaction && data.reaction.ts > state.lastReactionTime) {
-      state.lastReactionTime = data.reaction.ts;
-      showReactionToast(`${data.reaction.sender}: ${data.reaction.emoji}`);
-    }
-
-    renderGame();
-  });
-}
-
-// === جستجوی حریف تصادفی (Quick Match) ===
-async function startQuickMatch() {
-  els.quickStatus.classList.remove("hidden");
-  const queueRef = db.ref("matchmaking/waiting");
-  const snap = await queueRef.once("value");
-  const waiting = snap.val();
-
-  if (waiting && waiting.userId !== USER_ID && Date.now() - waiting.ts < 60000) {
-    await queueRef.remove();
-    els.quickStatus.classList.add("hidden");
-    await joinOnlineRoom(waiting.roomCode);
-  } else {
-    const code = await createOnlineRoom();
-    await queueRef.set({ roomCode: code, userId: USER_ID, ts: Date.now() });
-    state.matchQueueRef = queueRef;
-
-    // اگر حریف وارد شد، پنجره جستجو بسته بشه
-    db.ref(`rooms/${code}/p2`).on("value", (s) => {
-      if (s.exists()) {
-        els.quickStatus.classList.add("hidden");
-        db.ref(`rooms/${code}/p2`).off();
-      }
-    });
-  }
-}
-
-function cancelQuickMatch() {
-  if (state.matchQueueRef) {
-    state.matchQueueRef.remove();
-    state.matchQueueRef = null;
-  }
-  els.quickStatus.classList.add("hidden");
-  leaveGame();
-}
-
-// === ایموجی سریع ===
-function sendReaction(emoji) {
-  playTone(520, 0.06, "sine", 0.1);
-  vibrate("light");
-  if (state.mode === "online" && state.roomRef) {
-    state.roomRef.child("reaction").set({
-      emoji,
-      sender: getPlayerName(),
-      ts: Date.now(),
-    });
-  } else {
-    showReactionToast(`${getPlayerName()}: ${emoji}`);
-  }
-}
-
-let toastTimer = null;
-function showReactionToast(text) {
-  els.reactionToast.textContent = text;
-  els.reactionToast.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.reactionToast.classList.remove("show"), 1800);
-}
-
-// === دعوت مستقیم تلگرام ===
-function shareRoomLink() {
-  if (!state.roomCode) return;
-  const directUrl = `${TELEGRAM_APP_LINK}?startapp=${state.roomCode}`;
-  const shareText = `بیا یه دست دوز چهارتایی بزنیم! 🔴🟡\nکد اتاق: ${state.roomCode}`;
-  const tgShare = `https://t.me/share/url?url=${encodeURIComponent(directUrl)}&text=${encodeURIComponent(shareText)}`;
-
-  if (tg?.openTelegramLink) {
-    tg.openTelegramLink(tgShare);
-  } else {
-    navigator.clipboard?.writeText(directUrl);
-    alert(`لینک اتاق کپی شد:\n${directUrl}`);
-  }
-}
-
-// === دست بعدی و خروج ===
-function requestRematch() {
-  const nextStart = state.startingTurn === 1 ? 2 : 1;
-  if (state.mode === "ai") {
-    state.startingTurn = nextStart;
-    resetLocalRound();
-  } else if (state.roomRef) {
-    state.roomRef.update({
-      board: EMPTY_BOARD,
-      lastMove: -1,
-      status: "playing",
-      winner: 0,
-      winCells: [],
-      startingTurn: nextStart,
-      turn: nextStart,
-      updatedAt: Date.now(),
-    });
-  }
-}
-
-function openGameScreen(badgeText, showShare, isSpectator) {
-  els.lobby.classList.remove("active");
-  els.game.classList.add("active");
-  els.roomBadge.textContent = badgeText;
-  els.shareBtn.classList.toggle("hidden", !showShare);
-  els.specBadge.classList.toggle("hidden", !isSpectator);
-  els.gameOver.classList.add("hidden");
-  buildBoardDOM();
-  renderGame();
-}
-
-function cleanupListeners() {
-  clearInterval(state.timerInterval);
-  if (state.roomRef) {
-    state.roomRef.off();
-    state.roomRef = null;
-  }
-}
-
-function leaveGame() {
-  cleanupListeners();
-  els.game.classList.remove("active");
-  els.lobby.classList.add("active");
-  els.gameOver.classList.add("hidden");
-}
-
-// === جشن کاغذرنگی (Confetti) ===
-function launchConfetti() {
-  const canvas = $("confetti-canvas");
-  const ctx = canvas.getContext("2d");
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-  const pieces = Array.from({ length: 70 }, () => ({
-    x: Math.random() * canvas.width,
-    y: -20 - Math.random() * 120,
-    w: 7 + Math.random() * 6,
-    h: 5 + Math.random() * 5,
-    vy: 3 + Math.random() * 4,
-    vx: (Math.random() - 0.5) * 3,
-    color: ["#ef4444", "#facc15", "#38bdf8", "#4ade80", "#f472b6"][Math.floor(Math.random() * 5)],
-    rot: Math.random() * 360,
-  }));
-
-  let frames = 0;
-  function draw() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    pieces.forEach((p) => {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.rot += 5;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate((p.rot * Math.PI) / 180);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-      ctx.restore();
-    });
-    if (++frames < 110) requestAnimationFrame(draw);
-    else ctx.clearRect(0, 0, canvas.width, canvas.height);
-  }
-  draw();
-}
-
-// === اتصال رویدادها و شروع برنامه ===
-function init() {
-  applyPrefs();
-
-  const savedName = tgUser?.first_name || localStorage.getItem("doz_name") || "";
-  els.nameInput.value = savedName;
-  els.greeting.textContent = savedName ? `سلام ${savedName} 👋 آماده‌ای؟` : "خوش اومدی! آماده رقابتی؟";
-
-  $("btn-create-room").addEventListener("click", () => createOnlineRoom());
-  $("btn-join-room").addEventListener("click", () => joinOnlineRoom(els.roomInput.value));
-  $("btn-quick-match").addEventListener("click", startQuickMatch);
-  $("btn-cancel-match").addEventListener("click", cancelQuickMatch);
-
-  document.querySelectorAll(".ai-btn").forEach((btn) =>
-    btn.addEventListener("click", () => startAIGame(btn.dataset.level))
-  );
-
-  $("btn-leave-game").addEventListener("click", leaveGame);
-  $("btn-back-lobby").addEventListener("click", leaveGame);
-  $("btn-rematch").addEventListener("click", requestRematch);
-  $("btn-share-room").addEventListener("click", shareRoomLink);
-
-  document.querySelectorAll(".react-btn").forEach((btn) =>
-    btn.addEventListener("click", () => sendReaction(btn.dataset.emoji))
-  );
-
-  // تنظیمات
-  const openSettings = () => els.settingsModal.classList.remove("hidden");
-  $("btn-open-settings").addEventListener("click", openSettings);
-  $("btn-game-settings").addEventListener("click", openSettings);
-  $("btn-close-settings").addEventListener("click", () => els.settingsModal.classList.add("hidden"));
-
-  document.querySelectorAll(".theme-option").forEach((b) =>
-    b.addEventListener("click", () => {
-      prefs.theme = b.dataset.theme;
-      localStorage.setItem("doz_theme", prefs.theme);
-      applyPrefs();
-      vibrate("light");
-    })
-  );
-
-  document.querySelectorAll(".skin-option").forEach((b) =>
-    b.addEventListener("click", () => {
-      prefs.skin = b.dataset.skin;
-      localStorage.setItem("doz_skin", prefs.skin);
-      applyPrefs();
-      vibrate("light");
-    })
-  );
-
-  els.toggleSound.addEventListener("change", () => {
-    prefs.sound = els.toggleSound.checked;
-    localStorage.setItem("doz_sound", prefs.sound);
-  });
-
-  els.toggleHaptic.addEventListener("change", () => {
-    prefs.haptic = els.toggleHaptic.checked;
-    localStorage.setItem("doz_haptic", prefs.haptic);
-  });
-
-  // ورود مستقیم از لینک دعوت تلگرام (?startapp=1234)
-  const startParam = tg?.initDataUnsafe?.start_param || new URLSearchParams(location.search).get("room");
-  if (startParam && /^\d{4}$/.test(startParam)) {
-    joinOnlineRoom(startParam);
-  }
-}
-
-init();
+    re
