@@ -1,175 +1,252 @@
-/* === ورژن ۲.۵: پروفایل، رنک و لیدربورد === */
-.header-actions {
+/* === متغیرهای تم === */
+:root {
+  --bg: #0b1120;
+  --card: #151f32;
+  --card-border: rgba(255, 255, 255, 0.08);
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-2: #818cf8;
+  --board-bg: #1e3a8a;
+  --board-border: #3b82f6;
+  --slot-bg: #0b1120;
+  --input-bg: #0f172a;
+}
+
+body[data-theme="wood"] {
+  --bg: #261811;
+  --card: #3b2418;
+  --card-border: rgba(255, 215, 170, 0.14);
+  --text: #fef3c7;
+  --muted: #d6b89c;
+  --accent: #f59e0b;
+  --accent-2: #d97706;
+  --board-bg: #78350f;
+  --board-border: #b45309;
+  --slot-bg: #261811;
+  --input-bg: #2e1c12;
+}
+
+body[data-theme="light"] {
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --card-border: rgba(15, 23, 42, 0.08);
+  --text: #0f172a;
+  --muted: #64748b;
+  --accent: #0284c7;
+  --accent-2: #4f46e5;
+  --board-bg: #2563eb;
+  --board-border: #1d4ed8;
+  --slot-bg: #e2e8f0;
+  --input-bg: #f8fafc;
+}
+
+body[data-theme="telegram"] {
+  --bg: var(--tg-theme-bg-color, #17212b);
+  --card: var(--tg-theme-secondary-bg-color, #232e3c);
+  --card-border: rgba(255, 255, 255, 0.08);
+  --text: var(--tg-theme-text-color, #f5f5f5);
+  --muted: var(--tg-theme-hint-color, #708499);
+  --accent: var(--tg-theme-button-color, #5288c1);
+  --accent-2: #3b82f6;
+  --board-bg: #243447;
+  --board-border: var(--tg-theme-button-color, #5288c1);
+  --slot-bg: var(--tg-theme-bg-color, #17212b);
+  --input-bg: var(--tg-theme-bg-color, #17212b);
+}
+
+/* === اسکین مهره‌ها === */
+body[data-skin="classic"] {
+  --p1-color: radial-gradient(circle at 30% 30%, #ff6b6b, #dc2626 70%);
+  --p1-glow: rgba(239, 68, 68, 0.65);
+  --p2-color: radial-gradient(circle at 30% 30%, #fde047, #eab308 70%);
+  --p2-glow: rgba(234, 179, 8, 0.65);
+}
+
+body[data-skin="cyber"] {
+  --p1-color: radial-gradient(circle at 30% 30%, #f472b6, #db2777 70%);
+  --p1-glow: rgba(236, 72, 153, 0.75);
+  --p2-color: radial-gradient(circle at 30% 30%, #22d3ee, #0284c7 70%);
+  --p2-glow: rgba(34, 211, 238, 0.75);
+}
+
+body[data-skin="fireice"] {
+  --p1-color: radial-gradient(circle at 30% 30%, #fb923c, #ea580c 70%);
+  --p1-glow: rgba(249, 115, 22, 0.75);
+  --p2-color: radial-gradient(circle at 30% 30%, #bae6fd, #38bdf8 70%);
+  --p2-glow: rgba(56, 189, 248, 0.75);
+}
+
+body[data-skin="royal"] {
+  --p1-color: radial-gradient(circle at 30% 30%, #34d399, #059669 70%);
+  --p1-glow: rgba(16, 185, 129, 0.7);
+  --p2-color: radial-gradient(circle at 30% 30%, #fbbf24, #b45309 70%);
+  --p2-glow: rgba(245, 158, 11, 0.7);
+}
+
+/* === پایه === */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: "Vazirmatn", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
   display: flex;
-  gap: 6px;
+  justify-content: center;
+  overflow-x: hidden;
+  transition: background 0.25s, color 0.25s;
 }
 
-.mini-profile {
-  flex-direction: row;
-  align-items: center;
+#confetti-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999;
+}
+
+.screen {
+  display: none;
+  width: 100%;
+  max-width: 460px;
+  padding: 16px;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.screen.active {
+  display: flex;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* === هدر و کارت‌ها === */
+.lobby-header {
+  display: flex;
   justify-content: space-between;
-  padding: 10px 14px;
-  cursor: pointer;
+  align-items: center;
+  padding: 6px 2px;
 }
 
-.mini-rank {
+.brand {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.rank-icon { font-size: 1.7rem; }
-.rank-title { font-size: 0.95rem; font-weight: 800; }
-
-.btn-chip {
-  background: rgba(56, 189, 248, 0.16);
-  color: var(--accent);
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
+.brand-icons {
+  display: flex;
+  gap: 4px;
 }
 
-.points-badge {
-  align-self: center;
-  background: rgba(74, 222, 128, 0.16);
-  color: #4ade80;
-  border: 1px solid #4ade80;
-  padding: 4px 14px;
+.mini-disc, .score-disc {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.mini-disc.p1, .score-disc.p1 { background: var(--p1-color); box-shadow: 0 0 8px var(--p1-glow); }
+.mini-disc.p2, .score-disc.p2 { background: var(--p2-color); box-shadow: 0 0 8px var(--p2-glow); }
+
+h1 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge-pro {
+  font-size: 0.65rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  padding: 2px 7px;
   border-radius: 999px;
+}
+
+.subtitle {
   font-size: 0.85rem;
-  font-weight: 800;
-}
-
-/* پروفایل */
-.profile-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 0;
-}
-
-.profile-rank-big { font-size: 3.2rem; }
-
-.rank-progress-wrap {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  margin-top: 6px;
-}
-
-.rank-progress-bar {
-  width: 100%;
-  height: 8px;
-  background: var(--input-bg);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.rank-progress-fill {
-  height: 100%;
-  width: 0%;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  transition: width 0.4s ease;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-
-.stat-box {
-  background: var(--input-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 14px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
-.stat-val { font-size: 1.25rem; font-weight: 800; color: var(--accent); }
-.stat-lbl { font-size: 0.76rem; color: var(--muted); }
-
-/* لیدربورد */
-.lb-modal { max-height: 82vh; }
-
-.lb-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  background: var(--input-bg);
-  padding: 4px;
-  border-radius: 12px;
-}
-
-.lb-tab {
-  background: transparent;
   color: var(--muted);
-  border: none;
-  border-radius: 9px;
-  padding: 8px 4px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
 }
 
-.lb-tab.active {
-  background: var(--accent);
-  color: #0b1120;
-}
-
-.lb-list {
+.card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 360px;
-  overflow-y: auto;
-  padding-left: 2px;
-}
-
-.lb-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--input-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 12px;
-  padding: 10px 12px;
-}
-
-.lb-row.me {
-  border-color: var(--accent);
-  background: rgba(56, 189, 248, 0.12);
-}
-
-.lb-left {
-  display: flex;
-  align-items: center;
   gap: 10px;
 }
 
-.lb-pos {
-  width: 26px;
-  text-align: center;
-  font-weight: 800;
+.section-title {
   font-size: 0.95rem;
+  font-weight: 700;
 }
 
-.lb-name { font-weight: 700; font-size: 0.9rem; }
-.lb-wins { font-size: 0.72rem; color: var(--muted); }
-.lb-pts { font-weight: 800; color: var(--accent); font-size: 0.95rem; }
-
-.lb-empty {
-  text-align: center;
+.input-label {
+  font-size: 0.8rem;
   color: var(--muted);
-  padding: 28px 10px;
-  font-size: 0.88rem;
 }
+
+input[type="text"], input[type="tel"] {
+  width: 100%;
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 0.95rem;
+  outline: none;
+  text-align: center;
+}
+
+input:focus {
+  border-color: var(--accent);
+}
+
+/* === دکمه‌ها === */
+.btn {
+  border: none;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: #fff;
+  transition: transform 0.12s, opacity 0.15s;
+}
+
+.btn:active { transform: scale(0.97); }
+
+.btn-primary { background: var(--accent); color: #0b1120; }
+.btn-gradient { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
+.btn-secondary { background: rgba(148, 163, 184, 0.2); color: var(--text); }
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color
