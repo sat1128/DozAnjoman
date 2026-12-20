@@ -1301,3 +1301,50 @@ function renderV61RankPath(pts) {
 
   refreshV6Profile();
 })();
+// === فیکس قطعی ورژن ۶.۱.۳: حذف کامل بازنویسی ایموجی روی آواتار SVG ===
+refreshV6Profile = function () {
+  applyV61Avatar(getV61AvatarKey());
+  if (typeof renderV61RankPath === "function") renderV61RankPath(0);
+
+  db.ref(`players/${USER_ID}`).once("value").then((snap) => {
+    const p = snap.val() || {};
+    const pts = p.points || 0;
+    const { curr, next, pct } = getV6RankInfo(pts);
+
+    if (p.avatarSvg && V61_AVATARS[p.avatarSvg]) {
+      applyV61Avatar(p.avatarSvg);
+    } else {
+      applyV61Avatar(getV61AvatarKey());
+    }
+
+    if ($("lobby-rank-icon")) $("lobby-rank-icon").textContent = curr.icon;
+    if ($("lobby-rank-name")) $("lobby-rank-name").textContent = curr.name;
+    if ($("lobby-points")) $("lobby-points").textContent = `${pts} امتیاز`;
+    if ($("prof-name")) $("prof-name").textContent = getPlayerName();
+    if ($("prof-rank-badge")) $("prof-rank-badge").textContent = `${curr.icon} ${curr.name} • ${pts} امتیاز`;
+    if ($("prof-rank-fill")) $("prof-rank-fill").style.width = `${pct}%`;
+    if ($("prof-next-rank")) {
+      $("prof-next-rank").textContent = next
+        ? `${next.min - pts} امتیاز تا سطح ${next.name} ${next.icon}`
+        : "🌌 به بالاترین سطح رسیدی!";
+    }
+
+    const wins = p.wins || 0, losses = p.losses || 0, draws = p.draws || 0;
+    const total = wins + losses + draws;
+    if ($("stat-games")) $("stat-games").textContent = total;
+    if ($("stat-wins")) $("stat-wins").textContent = wins;
+    if ($("stat-winrate")) $("stat-winrate").textContent = total ? `${Math.round((wins / total) * 100)}%` : "0%";
+    if ($("stat-streak")) $("stat-streak").textContent = `${p.bestStreak || 0} 🔥`;
+
+    if (typeof renderV61RankPath === "function") renderV61RankPath(pts);
+  });
+
+  ["connect4", "math", "mine"].forEach((g) => {
+    const mapId = g === "connect4" ? "stat-wins-c4" : g === "math" ? "stat-wins-math" : "stat-wins-mine";
+    db.ref(`gameLeaderboards/${g}/all/${USER_ID}/wins`).once("value").then((s) => {
+      if ($(mapId)) $(mapId).textContent = s.val() || 0;
+    });
+  });
+};
+
+refreshV6Profile();
