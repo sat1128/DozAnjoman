@@ -1266,3 +1266,467 @@ input:focus {
   75% { transform: translateX(-5px); }
   100% { transform: translateX(0); filter: grayscale(0); }
 }
+
+/* === ورژن ۶.۰: گیم‌سنتر انجمن علمی ریاضی، تم‌های سراسری، انیمیشن‌ها و راهنمای متحرک === */
+
+/* تم‌های جدید و سراسری */
+body[data-theme="ocean"] {
+  --bg: #071925;
+  --card: rgba(12, 42, 62, 0.78);
+  --card-border: rgba(56, 189, 248, 0.25);
+  --text: #e0f2fe;
+  --muted: #7dd3fc;
+  --primary: #0284c7;
+  --accent: #38bdf8;
+}
+body[data-theme="emerald"] {
+  --bg: #061c14;
+  --card: rgba(11, 46, 33, 0.78);
+  --card-border: rgba(52, 211, 153, 0.25);
+  --text: #ecfdf5;
+  --muted: #6ee7b7;
+  --primary: #059669;
+  --accent: #34d399;
+}
+body[data-theme="crimson"] {
+  --bg: #1c0910;
+  --card: rgba(50, 14, 27, 0.8);
+  --card-border: rgba(244, 63, 94, 0.28);
+  --text: #fff1f2;
+  --muted: #fda4af;
+  --primary: #e11d48;
+  --accent: #fb7185;
+}
+
+/* جابجایی نرم صفحات */
+.screen.active {
+  animation: screenSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes screenSlideIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* هدر جدید انجمن علمی ریاضی */
+.hub-header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0 4px;
+}
+.hub-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.hub-title-row h1 {
+  font-size: 1.25rem;
+  font-weight: 900;
+  margin: 0;
+  background: linear-gradient(90deg, var(--text), var(--accent, #38bdf8));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* نوار ۴ دکمه‌ای زیر هدر با متن فارسی */
+.hub-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+.hub-action-btn {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  padding: 10px 4px;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.2s, background 0.2s;
+}
+.hub-action-btn:active { transform: scale(0.94); }
+.hub-action-icon { font-size: 1.35rem; line-height: 1; }
+.hub-action-label { font-size: 0.72rem; font-weight: 700; opacity: 0.92; }
+
+/* کارت‌های هاب بازی‌ها با ورود پلکانی */
+.hub-games-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--muted);
+  margin: 4px 4px 0;
+}
+.hub-games-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.game-hub-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s, border-color 0.2s, box-shadow 0.2s;
+  animation: cardStagger 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.game-hub-card:nth-child(2) { animation-delay: 0.06s; }
+.game-hub-card:nth-child(3) { animation-delay: 0.12s; }
+.game-hub-card:active { transform: scale(0.97); }
+@keyframes cardStagger {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.game-hub-info { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.game-hub-info h3 { margin: 0; font-size: 1.05rem; font-weight: 900; }
+.game-hub-info p { margin: 0; font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+.game-hub-arrow { font-size: 1.1rem; opacity: 0.6; }
+
+/* پیش‌نمایش متحرک (سبک و سریع با CSS) */
+.game-preview {
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+/* پیش‌نمایش زنده دوز */
+.prev-c4 {
+  display: grid;
+  grid-template-columns: repeat(4, 11px);
+  gap: 4px;
+  padding: 6px;
+}
+.prev-c4 span {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+}
+.prev-c4 .d-r { background: #ef4444; animation: prevDrop 2.4s infinite ease-in-out; }
+.prev-c4 .d-y { background: #facc15; animation: prevDrop 2.4s infinite ease-in-out 0.35s; }
+.prev-c4 .d-w { background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: prevWinPulse 1.6s infinite; }
+@keyframes prevDrop {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  40% { transform: translateY(-10px); opacity: 0.3; }
+  60% { transform: translateY(0); opacity: 1; }
+}
+@keyframes prevWinPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.25); box-shadow: 0 0 12px #f87171; }
+}
+
+/* پیش‌نمایش زنده دوئل ریاضی */
+.prev-math {
+  font-weight: 900;
+  color: #facc15;
+  font-size: 1.35rem;
+  text-shadow: 0 0 12px rgba(250, 204, 21, 0.6);
+}
+.prev-math .m-sym {
+  position: absolute;
+  font-size: 0.85rem;
+  opacity: 0.7;
+  color: #38bdf8;
+  animation: mathFloat 2.8s infinite ease-in-out;
+}
+.prev-math .m-sym:nth-child(1) { top: 8px; left: 10px; animation-delay: 0s; }
+.prev-math .m-sym:nth-child(2) { bottom: 8px; right: 10px; animation-delay: 0.9s; }
+.prev-math .m-sym:nth-child(3) { top: 10px; right: 10px; animation-delay: 1.6s; }
+@keyframes mathFloat {
+  0%, 100% { transform: translateY(0) scale(1); opacity: 0.55; }
+  50% { transform: translateY(-5px) scale(1.18); opacity: 1; }
+}
+
+/* پیش‌نمایش زنده مین‌روب */
+.prev-mine {
+  display: grid;
+  grid-template-columns: repeat(3, 16px);
+  gap: 3px;
+}
+.prev-mine span {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.65rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.prev-mine .pm-open { background: rgba(15, 23, 42, 0.7); color: #38bdf8; }
+.prev-mine .pm-bomb {
+  background: rgba(239, 68, 68, 0.35);
+  border: 1px solid #f87171;
+  animation: minePulsePrev 1.5s infinite;
+}
+@keyframes minePulsePrev {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); box-shadow: 0 0 10px rgba(239, 68, 68, 0.8); }
+}
+
+/* نور لغزان روی دکمه‌های اصلی */
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.btn-shimmer::after {
+  content: "";
+  position: absolute;
+  top: 0; left: -120%;
+  width: 60%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+  transform: skewX(-20deg);
+  animation: btnShimmer 3.8s infinite;
+}
+@keyframes btnShimmer {
+  0%, 65% { left: -120%; }
+  100% { left: 140%; }
+}
+
+/* سوئیچ‌های اختصاصی و متحرک */
+.custom-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.custom-switch input { display: none; }
+.switch-track {
+  width: 64px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--card-border);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 6px;
+  transition: background 0.25s, border-color 0.25s;
+}
+.switch-track .sw-dots {
+  display: flex;
+  gap: 3px;
+  opacity: 0.25;
+  transition: opacity 0.25s;
+}
+.switch-track .sw-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #facc15;
+  display: block;
+}
+.switch-thumb {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s;
+}
+.custom-switch input:checked + .switch-track {
+  background: rgba(56, 189, 248, 0.25);
+  border-color: var(--accent, #38bdf8);
+}
+.custom-switch input:checked + .switch-track .sw-dots { opacity: 1; }
+.custom-switch input:checked + .switch-track .switch-thumb {
+  transform: translateX(-36px);
+  background: #ef4444;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.7);
+}
+.custom-switch.math-sw input:checked + .switch-track {
+  background: rgba(250, 204, 21, 0.25);
+  border-color: #facc15;
+}
+.custom-switch.math-sw input:checked + .switch-track .switch-thumb {
+  background: #facc15;
+  color: #000;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.8);
+}
+
+/* تب‌های پنجره اتاق شخصی */
+.room-modal-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.room-tab {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-weight: 800;
+  cursor: pointer;
+}
+.room-tab.active {
+  background: var(--primary, #3b82f6);
+  border-color: transparent;
+  color: #fff;
+}
+
+/* پروفایل پیشرفته: آواتارها و آمار هر بازی */
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.avatar-item {
+  aspect-ratio: 1;
+  border-radius: 14px;
+  border: 2px solid var(--card-border);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.2s, background 0.2s;
+}
+.avatar-item.selected {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.2);
+  transform: scale(1.06);
+}
+.game-wins-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.game-win-pill {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 8px 4px;
+  text-align: center;
+  font-size: 0.78rem;
+}
+.game-win-pill strong { display: block; font-size: 1rem; margin-top: 2px; }
+
+/* کارت سبک‌های مین‌روب با زیرنویس */
+.variant-card-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 8px;
+}
+.variant-card-btn small {
+  font-size: 0.68rem;
+  opacity: 0.8;
+  font-weight: 500;
+}
+
+/* انیمیشن‌های دوئل ریاضی */
+.timer-danger {
+  color: #f87171 !important;
+  animation: timerPulse 0.55s infinite;
+}
+@keyframes timerPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+}
+.combo-fire {
+  border-color: #fb923c !important;
+  box-shadow: 0 0 22px rgba(251, 146, 60, 0.45) !important;
+}
+
+/* راهنمای متحرک بازی‌ها (Guide Modal) */
+.guide-demo-stage {
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.guide-demo-caption {
+  font-size: 0.74rem;
+  color: var(--muted);
+  text-align: center;
+}
+.guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: right;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+.guide-step-item {
+  background: rgba(255, 255, 255, 0.05);
+  border-right: 3px solid var(--accent, #38bdf8);
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+.demo-c4-row {
+  display: flex;
+  gap: 6px;
+}
+.demo-c4-row span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: demoC4Bounce 1.8s infinite;
+}
+.demo-c4-row span:nth-child(2) { animation-delay: 0.15s; }
+.demo-c4-row span:nth-child(3) { animation-delay: 0.3s; }
+.demo-c4-row span:nth-child(4) { animation-delay: 0.45s; }
+@keyframes demoC4Bounce {
+  0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 0 0 transparent; }
+  50% { transform: translateY(-6px) scale(1.12); box-shadow: 0 0 12px #ef4444; }
+}
+.demo-mine-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 28px);
+  gap: 5px;
+}
+.demo-mine-grid span {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 900;
+}
+.demo-mine-grid .dm-num { background: rgba(15, 23, 42, 0.75); color: #38bdf8; }
+.demo-mine-grid .dm-bomb { background: rgba(239, 68, 68, 0.35); border: 1px solid #f87171; animation: minePulsePrev 1.3s infinite; }
+.demo-mine-grid .dm-safe { background: rgba(74, 222, 128, 0.25); border: 1px solid #4ade80; color: #4ade80; }
