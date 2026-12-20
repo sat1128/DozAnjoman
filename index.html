@@ -24,11 +24,12 @@
           <span class="mini-disc p2"></span>
         </div>
         <div>
-          <h1>گیم‌سنتر انجمن <span class="badge-pro">v4.0</span></h1>
+          <h1>گیم‌سنتر انجمن <span class="badge-pro">v4.5</span></h1>
           <p id="user-greeting" class="subtitle">خوش اومدی!</p>
         </div>
       </div>
       <div class="header-actions">
+        <button id="btn-open-recent" class="icon-btn" title="بازی‌های اخیر">📜</button>
         <button id="btn-open-leaderboard" class="icon-btn" title="برترین‌ها">🏆</button>
         <button id="btn-open-profile" class="icon-btn" title="پروفایل من">👤</button>
         <button id="btn-open-settings" class="icon-btn" title="تنظیمات">⚙️</button>
@@ -68,6 +69,20 @@
           <button id="btn-cancel-match" class="btn-text-danger">لغو</button>
         </div>
         <button id="btn-open-tournament" class="btn btn-gold">🏆 تورنومنت دوز (۴ و ۸ نفره)</button>
+
+        <div class="room-opts-box">
+          <div class="room-opts-row">
+            <span>⏱️ تایمر ۲۵ ثانیه‌ای نوبت</span>
+            <input id="c4-timed-toggle" type="checkbox" checked />
+          </div>
+          <div class="room-opts-row"><span>🎲 شروع‌کننده دست اول:</span></div>
+          <div class="mini-chips">
+            <button class="mini-chip c4-starter-opt selected" data-starter="1">میزبان (🔴)</button>
+            <button class="mini-chip c4-starter-opt" data-starter="2">مهمان (🟡)</button>
+            <button class="mini-chip c4-starter-opt" data-starter="random">تصادفی 🎲</button>
+          </div>
+        </div>
+
         <button id="btn-create-room" class="btn btn-primary">➕ ساخت اتاق خصوصی و دعوت دوست</button>
         <div class="divider"><span>یا ورود با کد اتاق / تماشا</span></div>
         <div class="join-row">
@@ -91,6 +106,14 @@
       <section class="card">
         <h2 class="section-title">⚡ دوئل ریاضی (۳ قلب ❤️❤️❤️)</h2>
         <button id="btn-math-tour" class="btn btn-gold">🏆 تورنومنت ریاضی (۴ و ۸ نفره)</button>
+
+        <div class="room-opts-box">
+          <div class="room-opts-row">
+            <span>⏱️ دوئل زمان‌دار (کاهش تدریجی وقت)</span>
+            <input id="math-online-timed" type="checkbox" checked />
+          </div>
+        </div>
+
         <button id="btn-math-create" class="btn btn-gradient">⚔️ ساخت اتاق دوئل ۱ به ۱</button>
         <div class="divider"><span>یا ورود به دوئل دوستت</span></div>
         <div class="join-row">
@@ -101,7 +124,10 @@
 
       <section class="card">
         <h2 class="section-title">🧠 تمرین و رکوردزنی</h2>
-        <button id="btn-math-solo" class="btn btn-primary">🚀 شروع تمرین تک‌نفره</button>
+        <div class="options-grid">
+          <button id="btn-math-solo" class="btn btn-primary">⚡ تمرین زمان‌دار</button>
+          <button id="btn-math-solo-untimed" class="btn btn-secondary">🧘 تمرین بدون زمان</button>
+        </div>
       </section>
     </div>
   </main>
@@ -224,6 +250,7 @@
         <h2 id="math-over-title">پایان بازی</h2>
         <p id="math-over-sub" class="subtitle"></p>
         <div id="math-over-pts" class="points-badge hidden">+15 امتیاز</div>
+        <div id="math-review-list" class="review-list"></div>
         <div class="modal-actions">
           <button id="btn-math-rematch" class="btn btn-primary">🔄 دوباره</button>
           <button id="btn-math-back" class="btn btn-secondary">🏠 بازگشت</button>
@@ -260,6 +287,7 @@
     <div id="turn-status" class="turn-status">در حال آماده‌سازی...</div>
     <div class="board-wrapper">
       <div id="reaction-toast" class="reaction-toast"></div>
+      <div id="live-reactions-layer" class="live-reactions-layer"></div>
       <div id="board" class="board"></div>
     </div>
     <div id="reactions-bar" class="reactions-bar">
@@ -270,6 +298,11 @@
       <button class="react-btn" data-emoji="😤">😤</button>
       <button class="react-btn" data-emoji="🤯">🤯</button>
     </div>
+
+    <div id="view-board-bar" class="view-board-bar hidden">
+      <button id="btn-reopen-gameover" class="btn btn-primary">📋 بازگشت به پنجره نتیجه</button>
+    </div>
+
     <div id="game-over-overlay" class="overlay hidden">
       <div class="modal-card center">
         <div id="winner-emoji" class="winner-emoji">🏆</div>
@@ -277,12 +310,21 @@
         <p id="winner-subtitle" class="subtitle"></p>
         <div id="points-earned-badge" class="points-badge hidden">+15 امتیاز</div>
         <div class="modal-actions">
-          <button id="btn-rematch" class="btn btn-primary">🔄 دست بعدی</button>
+          <button id="btn-rematch" class="btn btn-primary">🔄 دست بعدی (10s)</button>
+          <button id="btn-view-board" class="btn btn-secondary">👁️ مشاهده صفحه بازی</button>
           <button id="btn-back-lobby" class="btn btn-secondary">🏠 منوی اصلی</button>
         </div>
       </div>
     </div>
   </main>
+
+  <!-- مودال بازی‌های اخیر همگانی -->
+  <div id="recent-modal" class="overlay hidden">
+    <div class="modal-card lb-modal">
+      <div class="modal-header"><h2>📜 بازی‌های اخیر</h2><button id="btn-close-recent" class="icon-btn">✖️</button></div>
+      <div id="recent-list" class="lb-list"><div class="lb-empty">در حال بارگذاری...</div></div>
+    </div>
+  </div>
 
   <!-- مودال پروفایل -->
   <div id="profile-modal" class="overlay hidden">
@@ -310,6 +352,11 @@
   <div id="leaderboard-modal" class="overlay hidden">
     <div class="modal-card lb-modal">
       <div class="modal-header"><h2>🏆 جدول برترین‌ها</h2><button id="btn-close-lb" class="icon-btn">✖️</button></div>
+      <div class="lb-game-tabs">
+        <button class="lb-game-tab active" data-game="all">🌟 همه بازی‌ها</button>
+        <button class="lb-game-tab" data-game="connect4">🔴 دوز</button>
+        <button class="lb-game-tab" data-game="math">⚡ ریاضی</button>
+      </div>
       <div class="lb-tabs">
         <button class="lb-tab active" data-period="daily">روزانه</button>
         <button class="lb-tab" data-period="weekly">هفتگی</button>
