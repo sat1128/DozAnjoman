@@ -1,8 +1,9 @@
-// === بازی دوئل ریاضی (ورژن ۴.۰ - گیم‌سنتر) ===
+// === بازی دوئل ریاضی (ورژن ۴.۵) ===
 const mathState = {
   mode: null, // 'solo' | 'online'
+  timed: true,
   roomCode: null,
-  myRole: 0, // 1 | 2 | 0 (spectator)
+  myRole: 0,
   roomRef: null,
   round: 1,
   myHearts: 3,
@@ -16,6 +17,8 @@ const mathState = {
   timerInterval: null,
   timeLeft: 10,
   maxTime: 10,
+  usedQuestions: new Set(),
+  history: [],
   tourInfo: null,
   tourCode: null,
   tourRef: null,
@@ -24,46 +27,50 @@ const mathState = {
   resultSaved: false,
 };
 
-// === تولید سوال ریاضی با سختی تدریجی ===
-function generateMathQuestion(round) {
+// === تولید سوال غیرتکراری با سختی تدریجی ===
+function generateMathQuestion(round, usedSet = mathState.usedQuestions) {
+  const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
   let text = "";
   let ans = 0;
-  const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
-  if (round <= 3) {
-    // راند ۱ تا ۳: جمع و تفریق سریع
-    const a = rand(6, 25), b = rand(4, 20);
-    if (Math.random() < 0.5) { text = `${a} + ${b}`; ans = a + b; }
-    else { const hi = Math.max(a, b), lo = Math.min(a, b); text = `${hi} − ${lo}`; ans = hi - lo; }
-  } else if (round <= 6) {
-    // راند ۴ تا ۶: ضرب و تقسیم
-    if (Math.random() < 0.6) {
-      const a = rand(3, 12), b = rand(3, 12);
-      text = `${a} × ${b}`; ans = a * b;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    if (round <= 2) {
+      const a = rand(7, 29), b = rand(5, 24);
+      if (Math.random() < 0.5) { text = `${a} + ${b}`; ans = a + b; }
+      else { const hi = Math.max(a, b), lo = Math.min(a, b); text = `${hi} − ${lo}`; ans = hi - lo; }
+    } else if (round <= 4) {
+      const t = rand(1, 3);
+      if (t === 1) { const a = rand(4, 13), b = rand(3, 12); text = `${a} × ${b}`; ans = a * b; }
+      else if (t === 2) { const b = rand(2, 11), q = rand(3, 13); text = `${b * q} ÷ ${b}`; ans = q; }
+      else { const a = rand(12, 35), b = rand(8, 25), c = rand(4, 15); text = `${a} + ${b} − ${c}`; ans = a + b - c; }
+    } else if (round <= 7) {
+      const t = rand(1, 4);
+      if (t === 1) { const a = rand(4, 15); text = `${a}²`; ans = a * a; }
+      else if (t === 2) { const a = rand(5, 18); text = `√${a * a}`; ans = a; }
+      else if (t === 3) { const a = rand(3, 10), b = rand(3, 9), c = rand(4, 18); text = `${a} × ${b} + ${c}`; ans = a * b + c; }
+      else { const a = rand(4, 10), b = rand(3, 12); text = `${a}² − ${b}`; ans = a * a - b; }
+    } else if (round <= 10) {
+      const t = rand(1, 4);
+      if (t === 1) { const a = rand(3, 8), b = rand(3, 9), c = rand(2, 6); text = `${a}² + ${b} × ${c}`; ans = a * a + b * c; }
+      else if (t === 2) { const a = rand(3, 9), b = rand(4, 10), c = rand(2, 6); text = `(${a} + ${b}) × ${c}`; ans = (a + b) * c; }
+      else if (t === 3) { const r = rand(4, 12), b = rand(3, 9); text = `√${r * r} × ${b}`; ans = r * b; }
+      else { const a = rand(4, 11), b = rand(2, 6); text = `${a}² + ${b}²`; ans = a * a + b * b; }
     } else {
-      const b = rand(2, 10), q = rand(3, 12);
-      text = `${b * q} ÷ ${b}`; ans = q;
+      const t = rand(1, 4);
+      if (t === 1) { const a = rand(5, 12), b = rand(3, 9), c = rand(2, 6); text = `${a} × ${b} − ${c}²`; ans = a * b - c * c; }
+      else if (t === 2) { const r = rand(5, 14), b = rand(3, 8), c = rand(5, 19); text = `√${r * r} × ${b} + ${c}`; ans = r * b + c; }
+      else if (t === 3) { const a = rand(2, 5), b = rand(4, 12); text = `${a}³ + ${b}`; ans = a * a * a + b; }
+      else { const a = rand(6, 14), b = rand(2, 6), c = rand(3, 8); text = `(${a} − ${b}) × ${c} + ${b}²`; ans = (a - b) * c + b * b; }
     }
-  } else {
-    // راند ۷ به بعد: توان، جذر و ترکیبی
-    const type = rand(1, 3);
-    if (type === 1) {
-      const a = rand(3, 12);
-      text = `${a}²`; ans = a * a;
-    } else if (type === 2) {
-      const a = rand(4, 15);
-      text = `√${a * a}`; ans = a;
-    } else {
-      const a = rand(2, 6), b = rand(2, 8), c = rand(2, 5);
-      text = `${a}² + ${b} × ${c}`; ans = a * a + b * c;
-    }
+    if (!usedSet.has(text) && ans >= 0) break;
   }
 
-  // ساخت ۴ گزینه (۱ درست + ۳ گمراه‌کننده نزدیک)
+  usedSet.add(text);
+
   const opts = new Set([ans]);
   while (opts.size < 4) {
-    const offset = rand(-10, 10);
-    const fake = ans + (offset === 0 ? 3 : offset);
+    const step = ans > 40 ? rand(-15, 15) : rand(-8, 8);
+    const fake = ans + (step === 0 ? 4 : step);
     if (fake >= 0) opts.add(fake);
   }
   const shuffled = Array.from(opts).sort(() => Math.random() - 0.5);
@@ -72,11 +79,12 @@ function generateMathQuestion(round) {
   return { text, ans, options: shuffled, timeLimit };
 }
 
-// === ثبت امتیاز در پروفایل و لیدربورد مشترک ===
+// === ثبت امتیاز در لیدربورد کلی + اختصاصی ریاضی ===
 function recordMathPoints(pts, isWin, isLoss) {
   if (mathState.resultSaved || pts <= 0) return;
   mathState.resultSaved = true;
   const name = getPlayerName();
+  const winInc = isWin ? 1 : 0;
 
   db.ref(`players/${USER_ID}`).transaction((curr) => {
     const p = curr || { points: 0, wins: 0, losses: 0, draws: 0, streak: 0, bestStreak: 0 };
@@ -84,7 +92,7 @@ function recordMathPoints(pts, isWin, isLoss) {
     return {
       name,
       points: (p.points || 0) + pts,
-      wins: (p.wins || 0) + (isWin ? 1 : 0),
+      wins: (p.wins || 0) + winInc,
       losses: (p.losses || 0) + (isLoss ? 1 : 0),
       draws: p.draws || 0,
       streak: newStreak,
@@ -98,12 +106,28 @@ function recordMathPoints(pts, isWin, isLoss) {
     `leaderboards/daily/${keys.daily}/${USER_ID}`,
     `leaderboards/weekly/${keys.weekly}/${USER_ID}`,
     `leaderboards/monthly/${keys.monthly}/${USER_ID}`,
+    `gameLeaderboards/math/all/${USER_ID}`,
+    `gameLeaderboards/math/daily/${keys.daily}/${USER_ID}`,
+    `gameLeaderboards/math/weekly/${keys.weekly}/${USER_ID}`,
+    `gameLeaderboards/math/monthly/${keys.monthly}/${USER_ID}`,
   ].forEach((path) => {
     db.ref(path).transaction((curr) => ({
       name,
       points: ((curr && curr.points) || 0) + pts,
-      wins: ((curr && curr.wins) || 0) + (isWin ? 1 : 0),
+      wins: ((curr && curr.wins) || 0) + winInc,
     }));
+  });
+}
+
+function logMathRecentGame(modeLabel, p1, p2, resultText) {
+  db.ref("recentGames").push({
+    game: "math",
+    gameTitle: "⚡ دوئل ریاضی",
+    mode: modeLabel,
+    p1,
+    p2,
+    result: resultText,
+    ts: Date.now(),
   });
 }
 
@@ -111,20 +135,46 @@ function heartsStr(n) {
   return "❤️".repeat(Math.max(0, n)) + "🖤".repeat(Math.max(0, 3 - n));
 }
 
-// === حالت تمرین تک‌نفره ===
-function startMathSolo() {
+// === رندر کارنامه پایان بازی ===
+function renderMathReview() {
+  const box = $("math-review-list");
+  if (!mathState.history.length) {
+    box.innerHTML = "";
+    return;
+  }
+  box.innerHTML = mathState.history
+    .map((h) => {
+      const cls = h.status === "ok" ? "ok" : "bad";
+      const icon = h.status === "ok" ? "✅" : h.status === "timeout" ? "⏰" : h.status === "opp" ? "⚡" : "❌";
+      let detail = "";
+      if (h.status === "ok") detail = `پاسخ تو: ${h.userAns}`;
+      else if (h.status === "timeout") detail = `وقت تموم شد • درست: ${h.ans}`;
+      else if (h.status === "opp") detail = `حریف زودتر زد • درست: ${h.ans}`;
+      else detail = `پاسخ تو: ${h.userAns} • درست: ${h.ans}`;
+      return `
+        <div class="review-row ${cls}">
+          <span class="review-q">${h.round}. ${h.text} = ${h.ans}</span>
+          <span class="review-ans">${icon} ${detail}</span>
+        </div>`;
+    })
+    .join("");
+}
+
+// === حالت تمرین تک‌نفره (زمان‌دار / بدون زمان) ===
+function startMathSolo(isTimed = true) {
   cleanupMathRoom();
   mathState.mode = "solo";
+  mathState.timed = isTimed;
   mathState.myRole = 1;
   mathState.round = 1;
   mathState.myHearts = 3;
   mathState.score = 0;
   mathState.tourInfo = null;
   mathState.resultSaved = false;
+  mathState.usedQuestions = new Set();
+  mathState.history = [];
 
-  openMathScreen("⚡ تمرین ریاضی", false);
-  $("math-p1-name").textContent = getPlayerName();
-  $("math-p2-name").textContent = "رکورد";
+  openMathScreen(isTimed ? "⚡ تمرین زمان‌دار" : "🧘 تمرین بدون زمان", false);
   nextSoloQuestion();
 }
 
@@ -140,22 +190,33 @@ function nextSoloQuestion() {
     if (mathState.answered) return;
     mathState.answered = true;
     mathState.myHearts--;
+    mathState.history.push({
+      round: mathState.round,
+      text: mathState.currentQ.text,
+      ans: mathState.currentQ.ans,
+      userAns: null,
+      status: "timeout",
+    });
     vibrate("error");
     $("math-feedback").textContent = `⏰ وقت تموم شد! جواب: ${mathState.currentQ.ans}`;
     updateMathHUD();
-    setTimeout(() => { mathState.round++; nextSoloQuestion(); }, 1100);
+    setTimeout(() => { mathState.round++; nextSoloQuestion(); }, 1050);
   });
 }
 
 function finishMathSolo() {
   clearInterval(mathState.timerInterval);
-  const pts = Math.min(20, mathState.score * 2);
+  const pts = Math.min(20, mathState.score * (mathState.timed ? 2 : 1));
   recordMathPoints(pts, mathState.score >= 5, mathState.score < 5);
+  if (mathState.score > 0) {
+    logMathRecentGame(mathState.timed ? "تمرین زمان‌دار" : "تمرین بدون زمان", getPlayerName(), "رکوردزنی", `${mathState.score} جواب درست`);
+  }
   $("math-over-emoji").textContent = mathState.score >= 8 ? "🔥" : "⚡";
   $("math-over-title").textContent = `رکوردت: ${mathState.score} جواب درست!`;
   $("math-over-sub").textContent = `تا راند ${mathState.round} پیش رفتی`;
   $("math-over-pts").textContent = pts > 0 ? `+${pts} امتیاز ثبت شد!` : "";
   $("math-over-pts").classList.toggle("hidden", pts <= 0);
+  renderMathReview();
   $("btn-math-rematch").classList.remove("hidden");
   $("math-over-overlay").classList.remove("hidden");
 }
@@ -163,12 +224,16 @@ function finishMathSolo() {
 // === دوئل آنلاین ۱ به ۱ ===
 async function createMathRoom() {
   const code = String(Math.floor(1000 + Math.random() * 9000));
+  const timed = $("math-online-timed").checked;
   mathState.tourInfo = null;
+  mathState.usedQuestions = new Set();
   const q = generateMathQuestion(1);
   await db.ref(`mathRooms/${code}`).set({
     status: "waiting",
+    timed,
     round: 1,
     q,
+    usedTexts: [q.text],
     p1: { id: USER_ID, name: getPlayerName(), hearts: 3 },
     p2: null,
     roundEvent: null,
@@ -201,10 +266,13 @@ async function startMathTourMatch(tourCode, matchId, m) {
   const ref = db.ref(`mathRooms/${roomId}`);
   const snap = await ref.once("value");
   if (!snap.exists()) {
+    const q = generateMathQuestion(1, new Set());
     await ref.set({
       status: "playing",
+      timed: true,
       round: 1,
-      q: generateMathQuestion(1),
+      q,
+      usedTexts: [q.text],
       p1: { id: m.p1.id, name: m.p1.name, hearts: 3 },
       p2: { id: m.p2.id, name: m.p2.name, hearts: 3 },
       roundEvent: null,
@@ -225,14 +293,18 @@ function attachMathRoom(code, role, showShare) {
   mathState.myRole = role;
   mathState.roomRef = db.ref(`mathRooms/${code}`);
   mathState.resultSaved = false;
+  mathState.history = [];
 
   openMathScreen(mathState.tourInfo ? "🏆 دوئل جام" : `اتاق ریاضی: ${code}`, showShare);
 
   let lastRound = 0;
+  let lastLoggedRound = 0;
+
   mathState.roomRef.on("value", (snap) => {
     const d = snap.val();
     if (!d) return;
 
+    mathState.timed = d.timed !== false;
     mathState.p1Name = d.p1?.name || "بازیکن ۱";
     mathState.p2Name = d.p2?.name || "در انتظار...";
     mathState.p1Hearts = d.p1?.hearts ?? 3;
@@ -249,34 +321,47 @@ function attachMathRoom(code, role, showShare) {
       return;
     }
 
+    if (d.roundEvent && d.roundEvent.round === d.round) {
+      $("math-feedback").textContent = d.roundEvent.msg;
+      mathState.answered = true;
+      clearInterval(mathState.timerInterval);
+
+      if (lastLoggedRound !== d.round && d.q) {
+        lastLoggedRound = d.round;
+        const ev = d.roundEvent;
+        let status = "opp";
+        let userAns = null;
+        if (ev.isTimeout) status = "timeout";
+        else if (ev.actorRole === mathState.myRole) {
+          status = ev.isCorrect ? "ok" : "bad";
+          userAns = ev.val;
+        }
+        mathState.history.push({ round: d.round, text: d.q.text, ans: d.q.ans, userAns, status });
+      }
+      if (d.status !== "finished") return;
+    }
+
     if (d.status === "finished") {
       clearInterval(mathState.timerInterval);
       showMathOnlineOver(d.winner);
       return;
     }
 
-    if (d.roundEvent && d.roundEvent.round === d.round) {
-      $("math-feedback").textContent = d.roundEvent.msg;
-      mathState.answered = true;
-      clearInterval(mathState.timerInterval);
-      return;
-    }
-
     if (d.round !== lastRound) {
       lastRound = d.round;
       mathState.answered = false;
-      $("math-feedback").textContent = "زودتر از حریف جواب درست رو بزن!";
+      $("math-feedback").textContent = mathState.timed ? "زودتر از حریف جواب درست رو بزن!" : "🧘 حالت بدون زمان — با دقت و سرعت بزن!";
       renderMathQuestion();
       startMathTimer(() => {
         if (mathState.myRole === 1 && !mathState.answered) {
-          resolveOnlineRound(0, false, true);
+          resolveOnlineRound(0, false, true, null);
         }
       });
     }
   });
 }
 
-async function resolveOnlineRound(actorRole, isCorrect, isTimeout = false) {
+async function resolveOnlineRound(actorRole, isCorrect, isTimeout = false, val = null) {
   if (!mathState.roomRef) return;
   const snap = await mathState.roomRef.once("value");
   const d = snap.val();
@@ -297,23 +382,28 @@ async function resolveOnlineRound(actorRole, isCorrect, isTimeout = false) {
   await mathState.roomRef.update({
     "p1/hearts": Math.max(0, h1),
     "p2/hearts": Math.max(0, h2),
-    roundEvent: { round: d.round, msg },
+    roundEvent: { round: d.round, msg, actorRole, isCorrect, isTimeout, val },
   });
 
   setTimeout(async () => {
     if (h1 <= 0 || h2 <= 0) {
       const winner = h1 > h2 ? 1 : h2 > h1 ? 2 : 3;
       await mathState.roomRef.update({ status: "finished", winner });
+      const resTxt = winner === 3 ? "مساوی" : `برنده: ${winner === 1 ? d.p1.name : d.p2.name}`;
+      logMathRecentGame(mathState.tourInfo ? "تورنومنت" : "دوئل آنلاین", d.p1.name, d.p2.name, resTxt);
     } else {
       const nextR = d.round + 1;
+      const used = new Set(d.usedTexts || []);
+      const nextQ = generateMathQuestion(nextR, used);
       await mathState.roomRef.update({
         round: nextR,
-        q: generateMathQuestion(nextR),
+        q: nextQ,
+        usedTexts: Array.from(used),
         roundEvent: null,
         roundStartedAt: Date.now(),
       });
     }
-  }, 1200);
+  }, 1150);
 }
 
 function showMathOnlineOver(winner) {
@@ -351,6 +441,7 @@ function showMathOnlineOver(winner) {
 
   $("math-over-pts").textContent = `+${pts} امتیاز ثبت شد!`;
   $("math-over-pts").classList.remove("hidden");
+  renderMathReview();
 }
 
 // === رندر سوال، گزینه‌ها و تایمر ===
@@ -375,10 +466,7 @@ function renderMathQuestion() {
   if (!q) return;
   $("math-question-text").textContent = `${q.text} = ?`;
   const box = $("math-options");
-  box.innerHTML = q.options
-    .map((opt) => `<button class="math-opt-btn" data-val="${opt}">${opt}</button>`)
-    .join("");
-
+  box.innerHTML = q.options.map((opt) => `<button class="math-opt-btn" data-val="${opt}">${opt}</button>`).join("");
   box.querySelectorAll(".math-opt-btn").forEach((btn) => {
     btn.addEventListener("click", () => handleMathAnswer(Number(btn.dataset.val), btn));
   });
@@ -395,6 +483,13 @@ function handleMathAnswer(val, btnEl) {
 
   if (mathState.mode === "solo") {
     clearInterval(mathState.timerInterval);
+    mathState.history.push({
+      round: mathState.round,
+      text: mathState.currentQ.text,
+      ans: mathState.currentQ.ans,
+      userAns: val,
+      status: isCorrect ? "ok" : "bad",
+    });
     if (isCorrect) {
       mathState.score++;
       $("math-feedback").textContent = "✅ آفرین! درست بود";
@@ -403,14 +498,19 @@ function handleMathAnswer(val, btnEl) {
       $("math-feedback").textContent = `❌ اشتباه! جواب درست: ${mathState.currentQ.ans}`;
     }
     updateMathHUD();
-    setTimeout(() => { mathState.round++; nextSoloQuestion(); }, 950);
+    setTimeout(() => { mathState.round++; nextSoloQuestion(); }, 900);
   } else {
-    resolveOnlineRound(mathState.myRole, isCorrect, false);
+    resolveOnlineRound(mathState.myRole, isCorrect, false, val);
   }
 }
 
 function startMathTimer(onTimeout) {
   clearInterval(mathState.timerInterval);
+  if (!mathState.timed) {
+    $("math-timer-text").textContent = "∞";
+    $("math-timer-fill").style.width = "100%";
+    return;
+  }
   const limit = mathState.currentQ?.timeLimit || 10;
   mathState.maxTime = limit;
   mathState.timeLeft = limit;
@@ -541,6 +641,7 @@ function openMathScreen(badge, showShare) {
   $("math-room-badge").textContent = badge;
   $("btn-share-math").classList.toggle("hidden", !showShare);
   $("math-over-overlay").classList.add("hidden");
+  $("math-review-list").innerHTML = "";
 }
 
 function cleanupMathRoom() {
@@ -557,7 +658,6 @@ function leaveMathScreen() {
 }
 
 function initMathDuel() {
-  // سوییچر گیم‌سنتر در لابی
   document.querySelectorAll(".gc-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
       document.querySelectorAll(".gc-tab").forEach((t) => t.classList.remove("active"));
@@ -568,13 +668,14 @@ function initMathDuel() {
     });
   });
 
-  $("btn-math-solo").addEventListener("click", startMathSolo);
+  $("btn-math-solo").addEventListener("click", () => startMathSolo(true));
+  $("btn-math-solo-untimed").addEventListener("click", () => startMathSolo(false));
   $("btn-math-create").addEventListener("click", createMathRoom);
   $("btn-math-join").addEventListener("click", () => joinMathRoom($("math-code-input").value));
   $("btn-math-tour").addEventListener("click", openMathTourScreen);
   $("btn-leave-math").addEventListener("click", leaveMathScreen);
   $("btn-math-back").addEventListener("click", leaveMathScreen);
-  $("btn-math-rematch").addEventListener("click", startMathSolo);
+  $("btn-math-rematch").addEventListener("click", () => startMathSolo(mathState.timed));
 
   $("btn-leave-mtour").addEventListener("click", () => {
     if (mathState.tourRef) { mathState.tourRef.off(); mathState.tourRef = null; }
