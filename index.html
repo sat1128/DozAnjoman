@@ -15,7 +15,7 @@
 <body data-theme="neon" data-skin="classic">
   <canvas id="confetti-canvas"></canvas>
 
-  <!-- صفحه لابی (منوی اصلی) -->
+  <!-- صفحه لابی -->
   <main id="screen-lobby" class="screen active">
     <header class="lobby-header">
       <div class="brand">
@@ -24,7 +24,7 @@
           <span class="mini-disc p2"></span>
         </div>
         <div>
-          <h1>دوز چهارتایی <span class="badge-pro">v2.5</span></h1>
+          <h1>دوز چهارتایی <span class="badge-pro">v3.0</span></h1>
           <p id="user-greeting" class="subtitle">خوش اومدی!</p>
         </div>
       </div>
@@ -35,7 +35,6 @@
       </div>
     </header>
 
-    <!-- نوار خلاصه رنک و امتیاز در لابی -->
     <section id="mini-profile-bar" class="card mini-profile">
       <div class="mini-rank">
         <span id="lobby-rank-icon" class="rank-icon">🥉</span>
@@ -52,7 +51,7 @@
       <input id="player-name-input" type="text" maxlength="18" placeholder="اسمت چیه؟" />
     </section>
 
-    <!-- بازی آنلاین -->
+    <!-- بازی آنلاین و تورنومنت -->
     <section class="card">
       <h2 class="section-title">🌐 بازی آنلاین</h2>
 
@@ -65,6 +64,10 @@
         <span>در حال پیدا کردن حریف آنلاین...</span>
         <button id="btn-cancel-match" class="btn-text-danger">لغو</button>
       </div>
+
+      <button id="btn-open-tournament" class="btn btn-gold">
+        🏆 تورنومنت (جام حذفی ۴ و ۸ نفره)
+      </button>
 
       <button id="btn-create-room" class="btn btn-primary">
         ➕ ساخت اتاق خصوصی و دعوت دوست
@@ -87,6 +90,50 @@
         <button class="btn ai-btn" data-level="hard">🔥 سخت</button>
       </div>
     </section>
+  </main>
+
+  <!-- صفحه تورنومنت -->
+  <main id="screen-tournament" class="screen">
+    <header class="game-topbar">
+      <button id="btn-leave-tournament" class="icon-btn" title="بازگشت">↩️</button>
+      <span id="tour-badge" class="pill">🏆 تورنومنت</span>
+      <button id="btn-share-tour" class="icon-btn hidden" title="دعوت به تورنومنت">📤</button>
+    </header>
+
+    <div id="tour-setup-view" class="card">
+      <h2 class="section-title">🏆 ساخت جام حذفی جدید</h2>
+      <div class="options-grid">
+        <button class="chip tour-size-btn selected" data-size="4">۴ نفره (سریع)</button>
+        <button class="chip tour-size-btn" data-size="8">۸ نفره (حرفه‌ای)</button>
+      </div>
+      <button id="btn-create-tour" class="btn btn-gold">➕ ساخت تورنومنت و دریافت کد</button>
+
+      <div class="divider"><span>یا ورود به تورنومنت دوستت</span></div>
+
+      <div class="join-row">
+        <input id="tour-code-input" type="tel" maxlength="4" placeholder="کد ۴ رقمی جام" />
+        <button id="btn-join-tour" class="btn btn-secondary">ورود</button>
+      </div>
+    </div>
+
+    <div id="tour-active-view" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+      <div id="tour-status-text" class="turn-status">در حال بارگذاری...</div>
+
+      <div id="tour-champion-box" class="card champion-card hidden">
+        <div style="font-size:2.6rem;">👑</div>
+        <div class="subtitle">قهرمان تورنومنت</div>
+        <h2 id="tour-champion-name">-</h2>
+      </div>
+
+      <div id="tour-waiting-box" class="card hidden">
+        <h3 class="section-title">بازیکنان ثبت‌نام‌شده</h3>
+        <div id="tour-players-list" class="lb-list"></div>
+      </div>
+
+      <div id="tour-bracket-box" class="hidden">
+        <div id="tour-bracket" class="bracket-list"></div>
+      </div>
+    </div>
   </main>
 
   <!-- صفحه بازی -->
@@ -160,14 +207,13 @@
     </div>
   </main>
 
-  <!-- مودال پروفایل شخصی -->
+  <!-- مودال پروفایل -->
   <div id="profile-modal" class="overlay hidden">
     <div class="modal-card">
       <div class="modal-header">
         <h2>👤 پروفایل من</h2>
         <button id="btn-close-profile" class="icon-btn">✖️</button>
       </div>
-
       <div class="profile-hero">
         <div id="prof-rank-icon" class="profile-rank-big">🥉</div>
         <h3 id="prof-name">بازیکن</h3>
@@ -179,46 +225,29 @@
           <span id="prof-next-rank" class="subtitle">۵۰ امتیاز تا نقره</span>
         </div>
       </div>
-
       <div class="stats-grid">
-        <div class="stat-box">
-          <span id="stat-games" class="stat-val">0</span>
-          <span class="stat-lbl">کل بازی‌ها</span>
-        </div>
-        <div class="stat-box">
-          <span id="stat-winrate" class="stat-val">0%</span>
-          <span class="stat-lbl">درصد برد</span>
-        </div>
-        <div class="stat-box">
-          <span id="stat-wins" class="stat-val">0</span>
-          <span class="stat-lbl">تعداد برد</span>
-        </div>
-        <div class="stat-box">
-          <span id="stat-streak" class="stat-val">0 🔥</span>
-          <span class="stat-lbl">بهترین نوار برد</span>
-        </div>
+        <div class="stat-box"><span id="stat-games" class="stat-val">0</span><span class="stat-lbl">کل بازی‌ها</span></div>
+        <div class="stat-box"><span id="stat-winrate" class="stat-val">0%</span><span class="stat-lbl">درصد برد</span></div>
+        <div class="stat-box"><span id="stat-wins" class="stat-val">0</span><span class="stat-lbl">تعداد برد</span></div>
+        <div class="stat-box"><span id="stat-streak" class="stat-val">0 🔥</span><span class="stat-lbl">بهترین نوار برد</span></div>
       </div>
     </div>
   </div>
 
-  <!-- مودال جدول برترین‌ها (لیدربورد) -->
+  <!-- مودال لیدربورد -->
   <div id="leaderboard-modal" class="overlay hidden">
     <div class="modal-card lb-modal">
       <div class="modal-header">
         <h2>🏆 جدول برترین‌ها</h2>
         <button id="btn-close-lb" class="icon-btn">✖️</button>
       </div>
-
       <div class="lb-tabs">
         <button class="lb-tab active" data-period="daily">روزانه</button>
         <button class="lb-tab" data-period="weekly">هفتگی</button>
         <button class="lb-tab" data-period="monthly">ماهانه</button>
         <button class="lb-tab" data-period="all">کلی</button>
       </div>
-
-      <div id="lb-list" class="lb-list">
-        <div class="lb-empty">در حال بارگذاری...</div>
-      </div>
+      <div id="lb-list" class="lb-list"><div class="lb-empty">در حال بارگذاری...</div></div>
     </div>
   </div>
 
@@ -229,7 +258,6 @@
         <h2>🎨 ظاهر و تنظیمات</h2>
         <button id="btn-close-settings" class="icon-btn">✖️</button>
       </div>
-
       <div class="setting-group">
         <span class="setting-label">تم صفحه</span>
         <div class="options-grid">
@@ -239,7 +267,6 @@
           <button class="chip theme-option" data-theme="telegram">✈️ تم تلگرام</button>
         </div>
       </div>
-
       <div class="setting-group">
         <span class="setting-label">طرح و رنگ مهره‌ها</span>
         <div class="options-grid">
@@ -249,21 +276,15 @@
           <button class="chip skin-option" data-skin="royal">🟢🟠 زمرد و طلا</button>
         </div>
       </div>
-
       <div class="setting-group toggles">
-        <label class="toggle-row">
-          <span>🔊 افکت‌های صوتی</span>
-          <input id="toggle-sound" type="checkbox" checked />
-        </label>
-        <label class="toggle-row">
-          <span>📳 ویبره تلگرام (Haptic)</span>
-          <input id="toggle-haptic" type="checkbox" checked />
-        </label>
+        <label class="toggle-row"><span>🔊 افکت‌های صوتی</span><input id="toggle-sound" type="checkbox" checked /></label>
+        <label class="toggle-row"><span>📳 ویبره تلگرام (Haptic)</span><input id="toggle-haptic" type="checkbox" checked /></label>
       </div>
     </div>
   </div>
 
   <script src="firebase-config.js"></script>
+  <script src="tournament.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
