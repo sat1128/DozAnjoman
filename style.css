@@ -774,3 +774,72 @@ input:focus {
   padding: 28px 10px;
   font-size: 0.88rem;
 }
+
+/* === ورژن ۳.۰: تورنومنت === */
+.btn-gold {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #0b1120;
+}
+
+.champion-card {
+  text-align: center;
+  align-items: center;
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.bracket-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.match-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.match-card.my-match {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.match-title {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.match-players {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.vs-small {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.winner-text {
+  color: #4ade80;
+}
+
+.tour-play-btn {
+  padding: 8px 12px;
+  font-size: 0.85rem;
+}
+
+.tour-done-tag {
+  font-size: 0.8rem;
+  color: #4ade80;
+  font-weight: 700;
+  text-align: center;
+}
