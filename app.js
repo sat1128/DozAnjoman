@@ -1389,3 +1389,48 @@ refreshV6Profile();
     openTg("https://t.me/Rajamathbot");
   });
 })();
+// === فیکس دکمه برگشت داخل بازی‌ها (آیکون SVG + برگشت به منوی خود بازی) ===
+(function fixInGameBackButtons() {
+  // ۱. تبدیل ایموجی دکمه برگشت داخل بازی‌ها به آیکون SVG
+  ["btn-leave-game", "btn-math-leave", "btn-mine-leave"].forEach((id) => {
+    const btn = $(id);
+    if (btn && typeof V61_ICONS !== "undefined") {
+      btn.innerHTML = V61_ICONS.back;
+    }
+  });
+
+  // ۲. برگشت دوز چهارتایی به منوی دوز (به جای صفحه اصلی)
+  const origLeaveGame = leaveGame;
+  leaveGame = function () {
+    const wasTour = !!state.tourInfo;
+    origLeaveGame();
+    if (!wasTour && $("screen-menu-connect4")) {
+      $("screen-lobby")?.classList.remove("active");
+      $("screen-menu-connect4").classList.add("active");
+    }
+  };
+
+  if ($("btn-leave-game")) {
+    const b1 = $("btn-leave-game").cloneNode(true);
+    $("btn-leave-game").replaceWith(b1);
+    b1.addEventListener("click", leaveGame);
+  }
+  if ($("btn-back-lobby")) {
+    const b2 = $("btn-back-lobby").cloneNode(true);
+    $("btn-back-lobby").replaceWith(b2);
+    b2.textContent = "منوی دوز";
+    b2.addEventListener("click", leaveGame);
+  }
+
+  // ۳. برگشت دوئل ریاضی به منوی دوئل ریاضی
+  ["btn-math-leave", "btn-math-back"].forEach((id) => {
+    $(id)?.addEventListener("click", () => {
+      setTimeout(() => {
+        if ($("screen-lobby")?.classList.contains("active") && $("screen-menu-math")) {
+          $("screen-lobby").classList.remove("active");
+          $("screen-menu-math").classList.add("active");
+        }
+      }, 10);
+    });
+  });
+})();
