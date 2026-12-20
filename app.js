@@ -781,3 +781,287 @@ function init() {
 }
 
 init();
+// === ورژن ۶.۰: هاب، رنک‌بندی سخت، آواتارها، راهنمای متحرک و بازی‌های اخیر ===
+const V6_AVATARS = ["🦊", "🦁", "🐼", "🦉", "🐺", "🐉", "🤖", "👾", "🧙‍♂️", "🧠"];
+
+const V6_RANKS = [
+  { min: 0, name: "نوآموز", icon: "🪵" },
+  { min: 150, name: "جوینده", icon: "🪨" },
+  { min: 400, name: "جنگجو", icon: "⚔️" },
+  { min: 800, name: "شوالیه", icon: "🛡️" },
+  { min: 1500, name: "جادوگر", icon: "🔮" },
+  { min: 2500, name: "الماس", icon: "💎" },
+  { min: 4000, name: "استاد بزرگ", icon: "👑" },
+  { min: 6500, name: "افسانه ریاضی", icon: "🌌" },
+];
+
+function getV6RankInfo(pts) {
+  let curr = V6_RANKS[0], next = V6_RANKS[1];
+  for (let i = 0; i < V6_RANKS.length; i++) {
+    if (pts >= V6_RANKS[i].min) {
+      curr = V6_RANKS[i];
+      next = V6_RANKS[i + 1] || null;
+    }
+  }
+  const pct = next ? Math.min(100, Math.round(((pts - curr.min) / (next.min - curr.min)) * 100)) : 100;
+  return { curr, next, pct };
+}
+
+function getMyAvatar() {
+  return localStorage.getItem("gc_avatar") || "🦊";
+}
+
+function setMyAvatar(av) {
+  localStorage.setItem("gc_avatar", av);
+  if ($("lobby-avatar")) $("lobby-avatar").textContent = av;
+  if ($("prof-avatar")) $("prof-avatar").textContent = av;
+  if (typeof db !== "undefined" && typeof USER_ID !== "undefined") {
+    db.ref(`players/${USER_ID}/avatar`).set(av);
+  }
+  document.querySelectorAll(".avatar-item").forEach((el) => {
+    el.classList.toggle("selected", el.dataset.av === av);
+  });
+}
+
+function refreshV6Profile() {
+  const av = getMyAvatar();
+  if ($("lobby-avatar")) $("lobby-avatar").textContent = av;
+  if ($("prof-avatar")) $("prof-avatar").textContent = av;
+
+  db.ref(`players/${USER_ID}`).once("value").then((snap) => {
+    const p = snap.val() || {};
+    const pts = p.points || 0;
+    const { curr, next, pct } = getV6RankInfo(pts);
+
+    if (p.avatar) {
+      localStorage.setItem("gc_avatar", p.avatar);
+      if ($("lobby-avatar")) $("lobby-avatar").textContent = p.avatar;
+      if ($("prof-avatar")) $("prof-avatar").textContent = p.avatar;
+    }
+    if ($("lobby-rank-icon")) $("lobby-rank-icon").textContent = curr.icon;
+    if ($("lobby-rank-name")) $("lobby-rank-name").textContent = curr.name;
+    if ($("lobby-points")) $("lobby-points").textContent = `${pts} امتیاز`;
+    if ($("prof-name")) $("prof-name").textContent = getPlayerName();
+    if ($("prof-rank-badge")) $("prof-rank-badge").textContent = `${curr.icon} ${curr.name} • ${pts} امتیاز`;
+    if ($("prof-rank-fill")) $("prof-rank-fill").style.width = `${pct}%`;
+    if ($("prof-next-rank")) {
+      $("prof-next-rank").textContent = next
+        ? `${next.min - pts} امتیاز تا سطح ${next.name} ${next.icon}`
+        : "🌌 به بالاترین سطح رسیدی!";
+    }
+
+    const wins = p.wins || 0, losses = p.losses || 0, draws = p.draws || 0;
+    const total = wins + losses + draws;
+    if ($("stat-games")) $("stat-games").textContent = total;
+    if ($("stat-wins")) $("stat-wins").textContent = wins;
+    if ($("stat-winrate")) $("stat-winrate").textContent = total ? `${Math.round((wins / total) * 100)}%` : "0%";
+    if ($("stat-streak")) $("stat-streak").textContent = `${p.bestStreak || 0} 🔥`;
+  });
+
+  // تعداد برد به تفکیک هر بازی
+  ["connect4", "math", "mine"].forEach((g) => {
+    const mapId = g === "connect4" ? "stat-wins-c4" : g === "math" ? "stat-wins-math" : "stat-wins-mine";
+    db.ref(`gameLeaderboards/${g}/all/${USER_ID}/wins`).once("value").then((s) => {
+      if ($(mapId)) $(mapId).textContent = s.val() || 0;
+    });
+  });
+}
+
+// === رفع باگ و تفکیک بازی‌های اخیر (۵ اخیر کلی و ۵ اخیر هر بازی) ===
+let currentRecentFilter = "all";
+function loadV6RecentGames(filter = currentRecentFilter) {
+  currentRecentFilter = filter;
+  const list = $("recent-list");
+  if (!list) return;
+  list.innerHTML = `<div class="lb-empty">در حال بارگذاری...</div>`;
+
+  db.ref("recentGames").limitToLast(50).once("value").then((snap) => {
+    const raw = snap.val();
+    if (!raw) {
+      list.innerHTML = `<div class="lb-empty">هنوز بازی‌ای ثبت نشده!</div>`;
+      return;
+    }
+    let items = Object.values(raw).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    if (filter !== "all") {
+      items = items.filter((it) => it.game === filter);
+    }
+    items = items.slice(0, 5);
+
+    if (!items.length) {
+      list.innerHTML = `<div class="lb-empty">هنوز مسابقه‌ای در این بخش ثبت نشده!</div>`;
+      return;
+    }
+
+    list.innerHTML = items.map((it) => `
+      <div class="lb-row" style="flex-direction:column; align-items:flex-start; gap:4px;">
+        <div style="display:flex; justify-content:space-between; width:100%; font-weight:800;">
+          <span>${escapeHtml(it.gameTitle || "بازی")} • <small style="opacity:0.75;">${escapeHtml(it.mode || "")}</small></span>
+          <span style="color:var(--accent, #38bdf8); font-size:0.8rem;">${escapeHtml(it.result || "")}</span>
+        </div>
+        <div style="font-size:0.78rem; opacity:0.8;">
+          ${escapeHtml(it.p1 || "-")} 🆚 ${escapeHtml(it.p2 || "-")}
+        </div>
+      </div>
+    `).join("");
+  }).catch(() => {
+    list.innerHTML = `<div class="lb-empty">خطا در دریافت بازی‌های اخیر</div>`;
+  });
+}
+
+// === راهنمای متحرک بازی‌ها ===
+const V6_GUIDES = {
+  connect4: {
+    title: "❓ راهنمای دوز چهارتایی",
+    demo: `
+      <div class="demo-c4-row"><span></span><span></span><span></span><span></span></div>
+      <div class="guide-demo-caption">۴ مهره هم‌رنگ در یک ردیف (افقی، عمودی یا مورب) = برد!</div>
+    `,
+    steps: [
+      "🔴 نوبتی مهره بنداز و سعی کن ۴ مهره‌ی خودت رو کنار هم ردیف کنی.",
+      "⏱️ در حالت زمان‌دار، برای هر حرکت ۲۵ ثانیه وقت داری.",
+      "🏆 در تورنومنت و بازی آنلاین امتیاز بیشتری برای جدول رده‌بندی می‌گیری.",
+    ],
+  },
+  math: {
+    title: "❓ راهنمای دوئل ریاضی",
+    demo: `
+      <div style="font-size:1.6rem; font-weight:900; color:#facc15;">7 × 8 = <span style="color:#4ade80;">56 ⚡</span></div>
+      <div class="guide-demo-caption">سرعت + دقت = حفظ قلب‌ها و پیروزی!</div>
+    `,
+    steps: [
+      "⚡ در دوئل آنلاین، هر دو همزمان به یک سوال پاسخ می‌دید؛ هر اشتباه یک قلب کم می‌کنه.",
+      "🔥 با ۳ پاسخ درستِ پشت‌سرهم وارد حالت کمبو (آتیشی) می‌شی.",
+      "🎯 در تمرین بدون زمان، خودت تعداد سوال رو مشخص می‌کنی و آخرش بر اساس قلب‌های باقی‌مونده نمره می‌گیری.",
+    ],
+  },
+  mine: {
+    title: "❓ راهنمای مین‌روب",
+    demo: `
+      <div class="demo-mine-grid">
+        <span class="dm-num">1</span><span class="dm-num">2</span><span class="dm-safe">+10</span><span></span>
+        <span class="dm-num">1</span><span class="dm-bomb">💣</span><span class="dm-num">1</span><span></span>
+      </div>
+      <div class="guide-demo-caption">عدد هر خونه می‌گه دوروبرش چند تا بمب هست (کل صفحه ۹ بمب داره)</div>
+    `,
+    steps: [
+      "🎯 <b>شکار بمب:</b> نوبتی خونه باز می‌کنید؛ هرکی بمب پیدا کنه ۱ امتیاز و یه نوبت اضافه می‌گیره. اولی که به ۵ بمب برسه برنده‌ست!",
+      "🛡️ <b>جنگ بقا:</b> همزمان یه خونه امن انتخاب می‌کنید. خونه‌ی مجزا <b>۱۰+ استریک</b>، خونه‌ی مشترک با حریف <b>۵+ استریک</b> امتیاز داره.",
+      "💥 برخورد به بمب در جنگ بقا <b>۱۵- امتیاز</b> کم می‌کنه و استریک رو صفر می‌کنه.",
+      "🚩 در حالت تک‌نفره با دکمه‌ی پرچم می‌تونی جای بمب‌ها رو علامت بزنی.",
+    ],
+  },
+};
+
+function openV6Guide(gameKey) {
+  const g = V6_GUIDES[gameKey];
+  if (!g) return;
+  $("guide-title").textContent = g.title;
+  $("guide-demo-stage").innerHTML = g.demo;
+  $("guide-steps").innerHTML = g.steps.map((s) => `<div class="guide-step-item">${s}</div>`).join("");
+  $("guide-modal").classList.remove("hidden");
+}
+
+// === راه‌اندازی رویدادهای ورژن ۶.۰ ===
+function initV6UI() {
+  // ساخت گرید آواتارها
+  const ag = $("avatar-grid");
+  if (ag) {
+    const cur = getMyAvatar();
+    ag.innerHTML = V6_AVATARS.map((av) => `<button class="avatar-item ${av === cur ? "selected" : ""}" data-av="${av}">${av}</button>`).join("");
+    ag.querySelectorAll(".avatar-item").forEach((btn) => {
+      btn.addEventListener("click", () => setMyAvatar(btn.dataset.av));
+    });
+  }
+
+  // ذخیره نام در پروفایل
+  if ($("btn-save-name")) {
+    $("btn-save-name").addEventListener("click", () => {
+      const val = ($("player-name-input")?.value || "").trim();
+      if (!val) return;
+      localStorage.setItem("c4_player_name", val);
+      if ($("user-greeting")) $("user-greeting").textContent = `سلام ${val} 👋 آماده‌ای؟`;
+      if ($("prof-name")) $("prof-name").textContent = val;
+      db.ref(`players/${USER_ID}/name`).set(val);
+      $("btn-save-name").textContent = "ذخیره شد ✅";
+      setTimeout(() => ($("btn-save-name").textContent = "ذخیره"), 1200);
+    });
+  }
+
+  // ناوبری هاب به منوی هر بازی و برعکس
+  document.querySelectorAll("[data-open-menu]").forEach((card) => {
+    card.addEventListener("click", () => {
+      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+      const target = $(card.dataset.openMenu);
+      if (target) target.classList.add("active");
+    });
+  });
+
+  document.querySelectorAll("[data-back-hub]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+      $("screen-lobby").classList.add("active");
+      refreshV6Profile();
+    });
+  });
+
+  // باز و بسته کردن مودال‌های اتاق شخصی و راهنما
+  if ($("btn-c4-private-modal")) $("btn-c4-private-modal").addEventListener("click", () => $("c4-private-modal").classList.remove("hidden"));
+  if ($("btn-math-private-modal")) $("btn-math-private-modal").addEventListener("click", () => $("math-private-modal").classList.remove("hidden"));
+  if ($("btn-mine-private-modal")) $("btn-mine-private-modal").addEventListener("click", () => $("mine-private-modal").classList.remove("hidden"));
+
+  // بستن خودکار مودال اتاق پس از ساخت یا ورود
+  ["btn-create-room", "btn-join-room"].forEach((id) => {
+    if ($(id)) $(id).addEventListener("click", () => $("c4-private-modal").classList.add("hidden"));
+  });
+  ["btn-math-create", "btn-math-join"].forEach((id) => {
+    if ($(id)) $(id).addEventListener("click", () => $("math-private-modal").classList.add("hidden"));
+  });
+  ["btn-mine-create", "btn-mine-join"].forEach((id) => {
+    if ($(id)) $(id).addEventListener("click", () => $("mine-private-modal").classList.add("hidden"));
+  });
+
+  document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+    btn.addEventListener("click", () => $(btn.dataset.closeModal)?.classList.add("hidden"));
+  });
+
+  // تب‌های ساخت/ورود داخل مودال‌های اتاق شخصی
+  document.querySelectorAll(".room-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const parent = tab.closest(".modal-card");
+      parent.querySelectorAll(".room-tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      const targetId = `rtab-${tab.dataset.rtab}`;
+      parent.querySelectorAll("[id^='rtab-']").forEach((pane) => {
+        pane.classList.toggle("hidden", pane.id !== targetId);
+      });
+    });
+  });
+
+  // دکمه‌های راهنمای متحرک
+  document.querySelectorAll("[data-guide]").forEach((btn) => {
+    btn.addEventListener("click", () => openV6Guide(btn.dataset.guide));
+  });
+
+  // تب‌های بازی‌های اخیر
+  document.querySelectorAll(".recent-game-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".recent-game-tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      loadV6RecentGames(tab.dataset.rgame);
+    });
+  });
+
+  if ($("btn-open-recent")) {
+    $("btn-open-recent").addEventListener("click", () => {
+      $("recent-modal").classList.remove("hidden");
+      loadV6RecentGames("all");
+    });
+  }
+  if ($("btn-open-profile")) {
+    $("btn-open-profile").addEventListener("click", refreshV6Profile);
+  }
+
+  refreshV6Profile();
+}
+
+initV6UI();
