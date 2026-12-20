@@ -578,7 +578,6 @@ function attachMineRoom(code, role, showShare) {
     }
   });
 }
-
 // === جستجوی حریف تصادفی مین‌روب ===
 async function startMineQuickMatch() {
   $("mine-quick-status")?.classList.remove("hidden");
@@ -596,6 +595,246 @@ async function startMineQuickMatch() {
       return;
     }
   }
+
+  const code = await createMineRoom();
+  mineState.isQuickHost = true;
+  mineState.quickRef = qRef;
+  await qRef.set({ roomCode: code, userId: USER_ID, ts: Date.now() });
+  qRef.onDisconnect().remove();
+  db.ref(`mineRooms/${code}`).onDisconnect().remove();
+
+  db.ref(`mineRooms/${code}/p2`).on("value", (s) => {
+    if (s.exists()) {
+      $("mine-quick-status")?.classList.add("hidden");
+      mineState.isQuickHost = false;
+      qRef.onDisconnect().cancel();
+      db.ref(`mineRooms/${code}`).onDisconnect().cancel();
+      db.ref(`mineRooms/${code}/p2`).off();
+    }
+  });
+}
+
+function cancelMineQuickMatch() {
+  if (mineState.isQuickHost) {
+    if (mineState.quickRef) {
+      mineState.quickRef.onDisconnect().cancel();
+      mineState.quickRef.remove();
+      mineState.quickRef = null;
+    }
+    if (mineState.roomCode && mineState.status === "waiting") {
+      db.ref(`mineRooms/${mineState.roomCode}`).onDisconnect().cancel();
+      db.ref(`mineRooms/${mineState.roomCode}`).remove();
+    }
+    mineState.isQuickHost = false;
+  }
+  $("mine-quick-status")?.classList.add("hidden");
+  leaveMineGame();
+}
+
+function startMineSolo() {
+  cleanupMineRoom();
+  mineState.mode = "solo";
+  mineState.variant = "escape";
+  mineState.myRole = 1;
+  mineState.mines = generateMines();
+  mineState.opened = Array(MINE_CELLS).fill(0);
+  mineState.flags = new Set();
+  mineState.flagMode = false;
+  mineState.firstClickDone = false;
+  mineState.status = "playing";
+  mineState.winner = 0;
+  mineState.resultSaved = false;
+  mineState.p1 = { name: getPlayerName(), score: 0, streak: 0 };
+  mineState.p2 = { name: "باقی‌مانده", score: 0, streak: 0 };
+  openMineScreen("🚩 تمرین تک‌نفره", false, true);
+}
+
+function startMineAI(variant = "find", diff = "medium") {
+  cleanupMineRoom();
+  mineState.mode = "ai";
+  mineState.variant = variant;
+  mineState.aiDiff = diff;
+  mineState.myRole = 1;
+  mineState.mines = generateMines();
+  mineState.opened = Array(MINE_CELLS).fill(0);
+  mineState.flags = new Set();
+  mineState.flagMode = false;
+  mineState.turn = 1;
+  mineState.myPick = null;
+  mineState.aiThinking = false;
+  mineState.status = "playing";
+  mineState.winner = 0;
+  mineState.resultSaved = false;
+  const diffLabel = diff === "easy" ? "آسان" : diff === "hard" ? "سخت" : "متوسط";
+  mineState.p1 = { name: getPlayerName(), score: 0, streak: 0 };
+  mineState.p2 = { name: `ربات ${diffLabel} 🤖`, score: 0, streak: 0 };
+  openMineScreen(`🤖 ربات (${diffLabel})`, false, false);
+}
+
+function openMineScreen(badgeText, showShare, isSolo) {
+  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+  $("screen-mine")?.classList.add("active");
+  if ($("mine-room-badge")) $("mine-room-badge").textContent = badgeText;
+  $("btn-share-mine")?.classList.toggle("hidden", !showShare);
+  $("mine-solo-tools")?.classList.toggle("hidden", !isSolo);
+  if ($("btn-mine-flag")) $("btn-mine-flag").textContent = "🚩 حالت پرچم: خاموش";
+  $("mine-over-overlay")?.classList.add("hidden");
+  buildMineBoardDOM();
+  renderMineUI();
+}
+
+function cleanupMineRoom() {
+  if (mineState.roomRef) {
+    mineState.roomRef.off();
+    mineState.roomRef = null;
+  }
+}
+
+function leaveMineGame() {
+  cleanupMineRoom();
+  $("screen-mine")?.classList.remove("active");
+  $("mine-over-overlay")?.classList.add("hidden");
+  ($("screen-menu-mine") || $("screen-lobby"))?.classList.add("active");
+}
+
+function showMineGameOver() {
+  const overlay = $("mine-over-overlay");
+  if (!overlay || !overlay.classList.contains("hidden")) return;
+  overlay.classList.remove("hidden");
+
+  let emoji = "🏆", title = "پایان بازی!", sub = "", pts = 0;
+  if (mineState.mode === "solo") {
+    emoji = "🎉";
+    title = "صفحه پاکسازی شد!";
+    sub = `امتیاز نهایی: ${mineState.p1.score}`;
+    pts = Math.max(3, Math.min(12, Math.floor(mineState.p1.score / 20)));
+    recordMinePoints(pts, true, false, false);
+    logMineRecent("تک‌نفره", mineState.p1.name, "مین‌روب", `امتیاز: ${mineState.p1.score}`);
+    playWinSound();
+    launchConfetti();
+  } else if (mineState.winner === 3) {
+    emoji = "🤝"; title = "مساوی شد!"; sub = `${mineState.p1.score} - ${mineState.p2.score}`;
+    pts = mineState.mode === "online" ? 5 : 2;
+    recordMinePoints(pts, false, false, true);
+  } else if (mineState.myRole === mineState.winner) {
+    emoji = "🏆"; title = "ایول! بردی!"; sub = `${mineState.p1.score} - ${mineState.p2.score}`;
+    pts = mineState.mode === "online" ? 15 : 6;
+    recordMinePoints(pts, true, false, false);
+    playWinSound(); vibrate("win"); launchConfetti();
+  } else {
+    const wName = mineState.winner === 1 ? mineState.p1.name : mineState.p2.name;
+    emoji = "😅"; title = `${wName} برنده شد!`; sub = `${mineState.p1.score} - ${mineState.p2.score}`;
+    pts = mineState.mode === "online" ? 2 : 0;
+    recordMinePoints(pts, false, true, false);
+    vibrate("error");
+  }
+
+  if (mineState.mode !== "solo" && (mineState.mode === "ai" || mineState.myRole === 1)) {
+    const resTxt = mineState.winner === 3 ? "مساوی" : `برنده: ${mineState.winner === 1 ? mineState.p1.name : mineState.p2.name}`;
+    logMineRecent(mineState.mode === "ai" ? "هوش مصنوعی" : "آنلاین", mineState.p1.name, mineState.p2.name, resTxt);
+  }
+
+  if ($("mine-over-emoji")) $("mine-over-emoji").textContent = emoji;
+  if ($("mine-over-title")) $("mine-over-title").textContent = title;
+  if ($("mine-over-sub")) $("mine-over-sub").textContent = sub;
+  if ($("mine-over-pts")) {
+    $("mine-over-pts").textContent = `+${pts} امتیاز ثبت شد!`;
+    $("mine-over-pts").classList.toggle("hidden", pts <= 0);
+  }
+}
+
+function shareMineRoom() {
+  if (!mineState.roomCode) return;
+  const directUrl = `${TELEGRAM_APP_LINK}?startapp=MN${mineState.roomCode}`;
+  const shareText = `بیا یه دست مین‌روب بزنیم! 💣\nکد اتاق: ${mineState.roomCode}`;
+  const tgShare = `https://t.me/share/url?url=${encodeURIComponent(directUrl)}&text=${encodeURIComponent(shareText)}`;
+  if (tg?.openTelegramLink) tg.openTelegramLink(tgShare);
+  else { navigator.clipboard?.writeText(directUrl); alert(`لینک اتاق کپی شد:\n${directUrl}`); }
+}
+
+function initMineEvents() {
+  let pendingAiVariant = "find";
+
+  document.querySelectorAll(".mine-variant-opt").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      mineState.variant = btn.dataset.variant;
+      document.querySelectorAll(".mine-variant-opt").forEach((b) => b.classList.toggle("selected", b === btn));
+      $("mine-target-wrap")?.classList.toggle("hidden", mineState.variant !== "escape");
+    });
+  });
+
+  document.querySelectorAll(".mine-target-opt").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      mineState.targetScore = Number(btn.dataset.target || 0);
+      document.querySelectorAll(".mine-target-opt").forEach((b) => b.classList.toggle("selected", b === btn));
+    });
+  });
+
+  $("btn-mine-solo")?.addEventListener("click", startMineSolo);
+
+  $("btn-mine-ai-find")?.addEventListener("click", () => {
+    pendingAiVariant = "find";
+    if ($("mine-ai-modal-title")) $("mine-ai-modal-title").textContent = "🤖 ربات: شکار بمب";
+    $("mine-ai-modal")?.classList.remove("hidden");
+  });
+
+  $("btn-mine-ai-escape")?.addEventListener("click", () => {
+    pendingAiVariant = "escape";
+    if ($("mine-ai-modal-title")) $("mine-ai-modal-title").textContent = "🤖 ربات: جنگ بقا";
+    $("mine-ai-modal")?.classList.remove("hidden");
+  });
+
+  document.querySelectorAll(".mine-ai-diff-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $("mine-ai-modal")?.classList.add("hidden");
+      startMineAI(pendingAiVariant, btn.dataset.diff || "medium");
+    });
+  });
+
+  $("btn-mine-quick")?.addEventListener("click", startMineQuickMatch);
+  $("btn-mine-cancel-quick")?.addEventListener("click", cancelMineQuickMatch);
+  $("btn-mine-create")?.addEventListener("click", () => createMineRoom());
+  $("btn-mine-join")?.addEventListener("click", () => joinMineRoom($("mine-code-input")?.value));
+  $("btn-share-mine")?.addEventListener("click", shareMineRoom);
+  $("btn-leave-mine")?.addEventListener("click", leaveMineGame);
+  $("btn-mine-back")?.addEventListener("click", leaveMineGame);
+
+  $("btn-mine-tour")?.addEventListener("click", () => {
+    document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+    $("screen-mine-tour")?.classList.add("active");
+  });
+  $("btn-leave-mintour")?.addEventListener("click", () => {
+    $("screen-mine-tour")?.classList.remove("active");
+    $("screen-menu-mine")?.classList.add("active");
+  });
+
+  $("btn-mine-flag")?.addEventListener("click", () => {
+    mineState.flagMode = !mineState.flagMode;
+    if ($("btn-mine-flag")) {
+      $("btn-mine-flag").textContent = mineState.flagMode ? "🚩 حالت پرچم: روشن" : "🚩 حالت پرچم: خاموش";
+    }
+    renderMineUI();
+  });
+
+  $("btn-mine-rematch")?.addEventListener("click", () => {
+    if (mineState.mode === "solo") startMineSolo();
+    else if (mineState.mode === "ai") startMineAI(mineState.variant, mineState.aiDiff || "medium");
+    else if (mineState.roomRef) {
+      mineState.roomRef.update({
+        mines: generateMines(),
+        opened: Array(MINE_CELLS).fill(0),
+        turn: 1,
+        status: "playing",
+        winner: 0,
+        picks: null,
+        "p1/score": 0, "p1/streak": 0,
+        "p2/score": 0, "p2/streak": 0,
+      });
+    }
+  });
+}
+
+initMineEvents();
 
   const code = await createMineRoom();
   mineState.isQuickHost = true;
