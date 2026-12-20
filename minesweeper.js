@@ -877,17 +877,104 @@ function leaveMineScreen() {
 }
 
 function initMinesweeper() {
-  document.querySelectorAll(".gc-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      $("panel-mine").classList.toggle("hidden", tab.dataset.game !== "mine");
-    });
-  });
+// === موتور هوش مصنوعی استنتاجی (۳ سطح: آسان / متوسط / سخت) ===
+mineState.aiDiff = "medium";
+let pendingMineAiVariant = "find";
 
+function analyzeMineBoard() {
+  const certainBombs = new Set();
+  const certainSafes = new Set();
+  const riskMap = new Map();
+
+  for (let i = 0; i < MINE_CELLS; i++) {
+    if (mineState.opened[i] !== 1) continue;
+    const adj = countAdjMines(mineState.mines, i);
+    if (adj === 0) continue;
+
+    const nbrs = getNeighbors(i);
+    const knownBombs = nbrs.filter((n) => mineState.opened[n] >= 2);
+    const closed = nbrs.filter((n) => mineState.opened[n] === 0);
+    if (!closed.length) continue;
+
+    const remBombs = adj - knownBombs.length;
+    if (remBombs === closed.length) {
+      closed.forEach((c) => certainBombs.add(c));
+    } else if (remBombs === 0) {
+      closed.forEach((c) => certainSafes.add(c));
+    } else if (remBombs > 0) {
+      const r = remBombs / closed.length;
+      closed.forEach((c) => riskMap.set(c, Math.max(riskMap.get(c) || 0, r)));
+    }
+  }
+  return { certainBombs: [...certainBombs], certainSafes: [...certainSafes], riskMap };
+}
+
+// جایگزینی هوشمند pickMineAICell (بدون تقلب؛ فقط بر اساس عددهای بازشده!)
+pickMineAICell = function (wantMine) {
+  const closed = [];
+  for (let i = 0; i < MINE_CELLS; i++) if (mineState.opened[i] === 0) closed.push(i);
+  if (!closed.length) return -1;
+
+  const { certainBombs, certainSafes, riskMap } = analyzeMineBoard();
+  const diff = mineState.aiDiff || "medium";
+  const logicChance = diff === "hard" ? 1.0 : diff === "medium" ? 0.55 : 0.28;
+
+  if (wantMine) {
+    // شکار بمب: اگر بمب قطعی لو رفته باشد
+    if (certainBombs.length && Math.random() < logicChance) {
+      return certainBombs[Math.floor(Math.random() * certainBombs.length)];
+    }
+    // در سطح سخت اگر بمب قطعی نبود، پرریسک‌ترین خونه را می‌زند
+    if (diff === "hard" && riskMap.size) {
+      let best = -1, maxR = -1;
+      for (const [cell, r] of riskMap.entries()) {
+        if (r > maxR) { maxR = r; best = cell; }
+      }
+      if (best !== -1) return best;
+    }
+    // از خونه‌های قطعاً امن دوری می‌کند (در سخت و متوسط)
+    const nonSafe = closed.filter((c) => !certainSafes.includes(c));
+    if (nonSafe.length && Math.random() < logicChance) {
+      return nonSafe[Math.floor(Math.random() * nonSafe.length)];
+    }
+    return closed[Math.floor(Math.random() * closed.length)];
+  } else {
+    // جنگ بقا (فرار از بمب): اگر خونه‌ی ۱۰۰٪ امن پیدا شد
+    if (certainSafes.length && Math.random() < logicChance) {
+      return certainSafes[Math.floor(Math.random() * certainSafes.length)];
+    }
+    // از بمب‌های قطعی فرار می‌کند
+    const pool = closed.filter((c) => !certainBombs.includes(c));
+    const candidates = (pool.length && Math.random() < logicChance) ? pool : closed;
+
+    // در سطح سخت، کم‌ریسک‌ترین خونه را انتخاب می‌کند
+    if (diff === "hard") {
+      let best = candidates[0], minR = 2;
+      for (const c of candidates) {
+        const r = riskMap.has(c) ? riskMap.get(c) : 0.14;
+        if (r < minR) { minR = r; best = c; }
+      }
+      return best;
+    }
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+};
+
+function startMineAIWithLevel(variant, diff) {
+  mineState.variant = variant;
+  mineState.aiDiff = diff;
+  startMineAI();
+  const lbl = diff === "hard" ? "سخت 🔥" : diff === "medium" ? "متوسط 🧠" : "آسان 😊";
+  mineState.p2.name = `ربات (${lbl})`;
+  renderMineUI();
+}
+
+function initMinesweeper() {
   document.querySelectorAll(".mine-variant-opt").forEach((b) => b.addEventListener("click", () => {
     mineState.variant = b.dataset.variant;
     document.querySelectorAll(".mine-variant-opt").forEach((x) => x.classList.remove("selected"));
     b.classList.add("selected");
-    $("mine-target-wrap").classList.toggle("hidden", mineState.variant !== "escape");
+    if ($("mine-target-wrap")) $("mine-target-wrap").classList.toggle("hidden", mineState.variant !== "escape");
   }));
 
   document.querySelectorAll(".mine-target-opt").forEach((b) => b.addEventListener("click", () => {
@@ -896,68 +983,99 @@ function initMinesweeper() {
     b.classList.add("selected");
   }));
 
-  $("btn-mine-solo").addEventListener("click", startMineSolo);
-  $("btn-mine-ai").addEventListener("click", startMineAI);
-  $("btn-mine-create").addEventListener("click", () => createMineRoom());
-  $("btn-mine-join").addEventListener("click", () => joinMineRoom($("mine-code-input").value));
-  $("btn-mine-quick").addEventListener("click", startMineQuickMatch);
-  $("btn-mine-cancel-quick").addEventListener("click", () => { cleanupMineQuick(); leaveMineScreen(); });
-  $("btn-mine-tour").addEventListener("click", openMineTourScreen);
+  if ($("btn-mine-solo")) $("btn-mine-solo").addEventListener("click", startMineSolo);
 
-  $("btn-mine-flag").addEventListener("click", () => {
-    mineState.flagMode = !mineState.flagMode;
-    $("btn-mine-flag").textContent = mineState.flagMode ? "🚩 حالت پرچم: روشن ✅" : "🚩 حالت پرچم: خاموش";
-    renderMineUI();
+  if ($("btn-mine-ai-find")) {
+    $("btn-mine-ai-find").addEventListener("click", () => {
+      pendingMineAiVariant = "find";
+      $("mine-ai-modal-title").textContent = "🤖 ربات: شکار بمب";
+      $("mine-ai-modal").classList.remove("hidden");
+    });
+  }
+  if ($("btn-mine-ai-escape")) {
+    $("btn-mine-ai-escape").addEventListener("click", () => {
+      pendingMineAiVariant = "escape";
+      $("mine-ai-modal-title").textContent = "🤖 ربات: جنگ بقا";
+      $("mine-ai-modal").classList.remove("hidden");
+    });
+  }
+  document.querySelectorAll(".mine-ai-diff-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $("mine-ai-modal").classList.add("hidden");
+      startMineAIWithLevel(pendingMineAiVariant, btn.dataset.diff);
+    });
   });
 
-  $("btn-leave-mine").addEventListener("click", leaveMineScreen);
-  $("btn-mine-back").addEventListener("click", leaveMineScreen);
-  $("btn-mine-rematch").addEventListener("click", () => {
-    if (mineState.mode === "solo") startMineSolo();
-    else if (mineState.mode === "ai") startMineAI();
-    else if (mineState.roomRef) {
-      mineState.roomRef.update({
-        mines: generateMines(),
-        opened: Array(MINE_CELLS).fill(0),
-        turn: 1,
-        status: "playing",
-        winner: 0,
-        "p1/score": 0, "p1/streak": 0,
-        "p2/score": 0, "p2/streak": 0,
-        picks: null,
-        fx: null,
-      });
-    }
-  });
+  if ($("btn-mine-create")) $("btn-mine-create").addEventListener("click", () => createMineRoom());
+  if ($("btn-mine-join")) $("btn-mine-join").addEventListener("click", () => joinMineRoom($("mine-code-input").value));
+  if ($("btn-mine-quick")) $("btn-mine-quick").addEventListener("click", startMineQuickMatch);
+  if ($("btn-mine-cancel-quick")) $("btn-mine-cancel-quick").addEventListener("click", () => { cleanupMineQuick(); leaveMineScreen(); });
+  if ($("btn-mine-tour")) $("btn-mine-tour").addEventListener("click", openMineTourScreen);
 
-  $("btn-leave-mintour").addEventListener("click", () => {
-    if (mineState.tourRef) { mineState.tourRef.off(); mineState.tourRef = null; }
-    $("screen-mine-tour").classList.remove("active");
-    els.lobby.classList.add("active");
-  });
-  $("btn-create-mintour").addEventListener("click", createMineTournament);
-  $("btn-join-mintour").addEventListener("click", () => joinMineTournament($("mintour-code-input").value));
+  if ($("btn-mine-flag")) {
+    $("btn-mine-flag").addEventListener("click", () => {
+      mineState.flagMode = !mineState.flagMode;
+      $("btn-mine-flag").textContent = mineState.flagMode ? "🚩 حالت پرچم: روشن ✅" : "🚩 حالت پرچم: خاموش";
+      renderMineUI();
+    });
+  }
+
+  if ($("btn-leave-mine")) $("btn-leave-mine").addEventListener("click", leaveMineScreen);
+  if ($("btn-mine-back")) $("btn-mine-back").addEventListener("click", leaveMineScreen);
+  if ($("btn-mine-rematch")) {
+    $("btn-mine-rematch").addEventListener("click", () => {
+      if (mineState.mode === "solo") startMineSolo();
+      else if (mineState.mode === "ai") startMineAIWithLevel(mineState.variant, mineState.aiDiff);
+      else if (mineState.roomRef) {
+        mineState.roomRef.update({
+          mines: generateMines(),
+          opened: Array(MINE_CELLS).fill(0),
+          turn: 1,
+          status: "playing",
+          winner: 0,
+          "p1/score": 0, "p1/streak": 0,
+          "p2/score": 0, "p2/streak": 0,
+          picks: null,
+          fx: null,
+        });
+      }
+    });
+  }
+
+  if ($("btn-leave-mintour")) {
+    $("btn-leave-mintour").addEventListener("click", () => {
+      if (mineState.tourRef) { mineState.tourRef.off(); mineState.tourRef = null; }
+      $("screen-mine-tour").classList.remove("active");
+      $("screen-menu-mine").classList.add("active");
+    });
+  }
+  if ($("btn-create-mintour")) $("btn-create-mintour").addEventListener("click", createMineTournament);
+  if ($("btn-join-mintour")) $("btn-join-mintour").addEventListener("click", () => joinMineTournament($("mintour-code-input").value));
   document.querySelectorAll(".mintour-size-btn").forEach((b) => b.addEventListener("click", () => {
     mineState.tourSize = Number(b.dataset.size);
     document.querySelectorAll(".mintour-size-btn").forEach((x) => x.classList.remove("selected"));
     b.classList.add("selected");
   }));
 
-  $("btn-share-mine").addEventListener("click", () => {
-    if (!mineState.roomCode) return;
-    const url = `${TELEGRAM_APP_LINK}?startapp=MN${mineState.roomCode}`;
-    const txt = `بیا یه دست مین‌روب بزنیم! 💣🔥\nکد اتاق: ${mineState.roomCode}`;
-    const share = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(txt)}`;
-    if (tg?.openTelegramLink) tg.openTelegramLink(share); else alert(url);
-  });
+  if ($("btn-share-mine")) {
+    $("btn-share-mine").addEventListener("click", () => {
+      if (!mineState.roomCode) return;
+      const url = `${TELEGRAM_APP_LINK}?startapp=MN${mineState.roomCode}`;
+      const txt = `بیا یه دست مین‌روب بزنیم! 💣🔥\nکد اتاق: ${mineState.roomCode}`;
+      const share = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(txt)}`;
+      if (tg?.openTelegramLink) tg.openTelegramLink(share); else alert(url);
+    });
+  }
 
-  $("btn-share-mintour").addEventListener("click", () => {
-    if (!mineState.tourCode) return;
-    const url = `${TELEGRAM_APP_LINK}?startapp=MNT${mineState.tourCode}`;
-    const txt = `بیا توی تورنومنت مین‌روب! 🏆💣\nکد جام: ${mineState.tourCode}`;
-    const share = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(txt)}`;
-    if (tg?.openTelegramLink) tg.openTelegramLink(share); else alert(url);
-  });
+  if ($("btn-share-mintour")) {
+    $("btn-share-mintour").addEventListener("click", () => {
+      if (!mineState.tourCode) return;
+      const url = `${TELEGRAM_APP_LINK}?startapp=MNT${mineState.tourCode}`;
+      const txt = `بیا توی تورنومنت مین‌روب! 🏆💣\nکد جام: ${mineState.tourCode}`;
+      const share = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(txt)}`;
+      if (tg?.openTelegramLink) tg.openTelegramLink(share); else alert(url);
+    });
+  }
 
   const sp = tg?.initDataUnsafe?.start_param;
   if (sp) {
