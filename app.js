@@ -1098,3 +1098,17 @@ initV6UI();
     closeProf.addEventListener("click", () => $("profile-modal")?.classList.add("hidden"));
   }
 })();
+// === فیکس ورژن ۶.۰.۲: انتقال طرح مهره‌های دوز از تنظیمات اصلی به صفحه دوز ===
+(function moveC4SkinsToMenu() {
+  const skinGroup = document.querySelector("#settings-modal .skin-option")?.closest(".setting-group");
+  const c4Menu = $("screen-menu-connect4");
+  if (skinGroup && c4Menu) {
+    const card = document.createElement("section");
+    card.className = "card";
+    card.innerHTML = `<h2 class="section-title">🎨 طرح و رنگ مهره‌ها</h2>`;
+    const label = skinGroup.querySelector(".setting-label");
+    if (label) label.remove();
+    card.appendChild(skinGroup);
+    c4Menu.appendChild(card);
+  }
+})();
