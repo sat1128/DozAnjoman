@@ -714,3 +714,171 @@ function initMathDuel() {
 }
 
 initMathDuel();
+// === ورژن ۶.۰: تمرین بدون زمان هدف‌دار با نمره قلب‌ها و کمبو ===
+const mathGoalState = {
+  active: false,
+  goal: 20,
+  done: 0,
+  hearts: 3,
+  combo: 0,
+  correct: 0,
+  q: null,
+};
+
+function genGoalQuestion(step) {
+  const ops = step < 10 ? ["+", "-", "×"] : ["+", "-", "×", "÷"];
+  const op = ops[Math.floor(Math.random() * ops.length)];
+  let a, b, ans;
+  if (op === "+") { a = 4 + Math.floor(Math.random() * (15 + step)); b = 3 + Math.floor(Math.random() * (15 + step)); ans = a + b; }
+  else if (op === "-") { a = 12 + Math.floor(Math.random() * (20 + step)); b = 2 + Math.floor(Math.random() * a); ans = a - b; }
+  else if (op === "×") { a = 2 + Math.floor(Math.random() * 11); b = 2 + Math.floor(Math.random() * 11); ans = a * b; }
+  else { b = 2 + Math.floor(Math.random() * 9); ans = 2 + Math.floor(Math.random() * 12); a = b * ans; }
+
+  const opts = new Set([ans]);
+  while (opts.size < 4) {
+    const delta = (Math.floor(Math.random() * 7) + 1) * (Math.random() < 0.5 ? 1 : -1);
+    if (ans + delta >= 0) opts.add(ans + delta);
+  }
+  return { text: `${a} ${op} ${b} = ?`, ans, opts: [...opts].sort(() => Math.random() - 0.5) };
+}
+
+function renderGoalQuestion() {
+  mathGoalState.q = genGoalQuestion(mathGoalState.done);
+  $("math-round-pill").textContent = `سوال ${mathGoalState.done + 1} از ${mathGoalState.goal}`;
+  $("math-p1-hearts").textContent = "❤️".repeat(mathGoalState.hearts) + "🖤".repeat(3 - mathGoalState.hearts);
+  $("math-p2-hearts").textContent = `${mathGoalState.done}/${mathGoalState.goal}`;
+  $("math-timer-text").textContent = "∞";
+  $("math-timer-fill").style.width = `${Math.round((mathGoalState.done / mathGoalState.goal) * 100)}%`;
+
+  const qBox = $("math-question-text");
+  qBox.textContent = mathGoalState.q.text;
+  qBox.classList.toggle("combo-fire", mathGoalState.combo >= 3);
+
+  const optsEl = $("math-options");
+  optsEl.innerHTML = "";
+  mathGoalState.q.opts.forEach((val) => {
+    const btn = document.createElement("button");
+    btn.className = "btn btn-secondary math-opt-btn";
+    btn.textContent = val;
+    btn.addEventListener("click", () => handleGoalAnswer(val, btn));
+    optsEl.appendChild(btn);
+  });
+}
+
+function handleGoalAnswer(val, btn) {
+  if (!mathGoalState.active) return;
+  const isRight = val === mathGoalState.q.ans;
+  if (isRight) {
+    mathGoalState.done++;
+    mathGoalState.correct++;
+    mathGoalState.combo++;
+    btn.style.background = "#16a34a";
+    $("math-feedback").textContent = mathGoalState.combo >= 3 ? `🔥 کمبو ${mathGoalState.combo}تایی! عالیه!` : "✅ درست بود!";
+    playTone(580, 0.08, "sine", 0.12);
+    vibrate("light");
+  } else {
+    mathGoalState.hearts--;
+    mathGoalState.combo = 0;
+    btn.style.background = "#dc2626";
+    $("math-feedback").textContent = `❌ اشتباه! جواب درست: ${mathGoalState.q.ans}`;
+    playTone(170, 0.18, "sawtooth", 0.14);
+    vibrate("error");
+  }
+
+  setTimeout(() => {
+    if (!mathGoalState.active) return;
+    if (mathGoalState.hearts <= 0 || mathGoalState.done >= mathGoalState.goal) {
+      finishGoalSolo();
+    } else {
+      renderGoalQuestion();
+    }
+  }, 420);
+}
+
+function finishGoalSolo() {
+  mathGoalState.active = false;
+  const won = mathGoalState.done >= mathGoalState.goal && mathGoalState.hearts > 0;
+  const card = $("math-over-card");
+  if (card) {
+    card.classList.remove("win-fx", "lose-fx");
+    card.classList.add(won ? "win-fx" : "lose-fx");
+  }
+  $("math-over-overlay").classList.remove("hidden");
+  $("math-review-list").innerHTML = "";
+
+  let grade = "نیاز به تمرین بیشتر 💪", stars = "", pts = 0;
+  if (won) {
+    if (mathGoalState.hearts === 3) { grade = "نمره کامل (۲۰ از ۲۰) ⭐⭐⭐"; pts = Math.min(20, Math.max(6, Math.round(mathGoalState.goal / 3))); }
+    else if (mathGoalState.hearts === 2) { grade = "خیلی خوب (۱۸ از ۲۰) ⭐⭐"; pts = Math.min(15, Math.max(4, Math.round(mathGoalState.goal / 4))); }
+    else { grade = "قابل قبول (۱۵ از ۲۰) ⭐"; pts = Math.min(10, Math.max(2, Math.round(mathGoalState.goal / 5))); }
+    playWinSound(); vibrate("win"); launchConfetti();
+  } else {
+    vibrate("error");
+  }
+
+  $("math-over-emoji").textContent = won ? "🏆" : "💔";
+  $("math-over-title").textContent = won ? "موفق شدی!" : "قلب‌هات تموم شد!";
+  $("math-over-sub").textContent = `${grade} • ${mathGoalState.done} از ${mathGoalState.goal} سوال`;
+  $("math-over-pts").textContent = pts > 0 ? `+${pts} امتیاز ثبت شد!` : "";
+  $("math-over-pts").classList.toggle("hidden", pts <= 0);
+
+  if (pts > 0 && typeof db !== "undefined") {
+    const name = getPlayerName();
+    db.ref(`players/${USER_ID}`).transaction((c) => {
+      const p = c || { points: 0, wins: 0, losses: 0, draws: 0, streak: 0, bestStreak: 0 };
+      return { ...p, name, points: (p.points || 0) + pts, wins: (p.wins || 0) + 1, updatedAt: Date.now() };
+    });
+    const keys = getPeriodKeys();
+    [`gameLeaderboards/math/all/${USER_ID}`, `leaderboards/daily/${keys.daily}/${USER_ID}`].forEach((path) => {
+      db.ref(path).transaction((c) => ({ name, points: ((c && c.points) || 0) + pts, wins: ((c && c.wins) || 0) + 1 }));
+    });
+    db.ref("recentGames").push({
+      game: "math", gameTitle: "⚡ دوئل ریاضی", mode: "تمرین هدف‌دار",
+      p1: name, p2: `${mathGoalState.goal} سوال`, result: grade, ts: Date.now(),
+    });
+  }
+}
+
+function startMathGoalSolo(goal) {
+  mathGoalState.active = true;
+  mathGoalState.goal = Math.max(5, Math.min(200, Number(goal) || 20));
+  mathGoalState.done = 0;
+  mathGoalState.hearts = 3;
+  mathGoalState.combo = 0;
+  mathGoalState.correct = 0;
+
+  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+  $("screen-math").classList.add("active");
+  $("math-over-overlay").classList.add("hidden");
+  $("btn-share-math").classList.add("hidden");
+  $("math-room-badge").textContent = "🎯 تمرین هدف‌دار";
+  $("math-p1-name").textContent = getPlayerName();
+  $("math-p2-name").textContent = "پیشرفت";
+  $("math-feedback").textContent = `هدف: ${mathGoalState.goal} سوال بدون زمان`;
+  renderGoalQuestion();
+}
+
+(function initMathV6() {
+  const oldBtn = $("btn-math-solo-untimed");
+  if (oldBtn) {
+    const fresh = oldBtn.cloneNode(true);
+    oldBtn.replaceWith(fresh);
+    fresh.addEventListener("click", () => $("math-goal-modal").classList.remove("hidden"));
+  }
+  document.querySelectorAll(".math-goal-preset").forEach((b) => {
+    b.addEventListener("click", () => {
+      document.querySelectorAll(".math-goal-preset").forEach((x) => x.classList.remove("selected"));
+      b.classList.add("selected");
+      $("math-goal-input").value = b.dataset.goal;
+    });
+  });
+  if ($("btn-math-start-goal")) {
+    $("btn-math-start-goal").addEventListener("click", () => {
+      $("math-goal-modal").classList.add("hidden");
+      startMathGoalSolo($("math-goal-input").value);
+    });
+  }
+  if ($("btn-leave-math")) {
+    $("btn-leave-math").addEventListener("click", () => { mathGoalState.active = false; });
+  }
+})();
