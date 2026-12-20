@@ -1738,3 +1738,40 @@ body[data-theme="crimson"] {
   -webkit-overflow-scrolling: touch;
   padding-bottom: 20px;
 }
+/* === ورژن ۶.۱: آیکون‌های خطی SVG و آواتارهای اختصاصی === */
+.hub-action-icon svg,
+.icon-btn svg {
+  width: 22px;
+  height: 22px;
+  stroke: var(--accent, #38bdf8);
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+}
+.icon-btn svg {
+  width: 19px;
+  height: 19px;
+  stroke: var(--text, #fff);
+}
+.avatar-item {
+  padding: 6px;
+}
+.avatar-item svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#lobby-avatar svg {
+  width: 42px;
+  height: 42px;
+  display: block;
+}
+#prof-avatar svg {
+  width: 74px;
+  height: 74px;
+  display: block;
+  margin: 0 auto;
+  filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.35));
+}
