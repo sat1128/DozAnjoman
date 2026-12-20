@@ -1348,3 +1348,44 @@ refreshV6Profile = function () {
 };
 
 refreshV6Profile();
+// === فوتر رسمی کانال و ربات انجمن علمی ریاضی ===
+(function injectAssociationFooter() {
+  const hub =
+    document.querySelector("#screen-hub") ||
+    document.querySelector("#hub-screen") ||
+    document.querySelector(".hub-header")?.parentElement;
+  if (!hub || hub.querySelector(".hub-footer")) return;
+
+  const openTg = (url) => {
+    if (window.Telegram?.WebApp?.openTelegramLink) {
+      window.Telegram.WebApp.openTelegramLink(url);
+    } else {
+      window.open(url, "_blank");
+    }
+  };
+
+  const footer = document.createElement("footer");
+  footer.className = "hub-footer";
+  footer.innerHTML = `
+    <div class="hub-footer-links">
+      <button type="button" class="hub-footer-btn" id="btn-assoc-channel">
+        <svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9l20-7Z"/></svg>
+        <span>کانال انجمن</span>
+      </button>
+      <button type="button" class="hub-footer-btn" id="btn-assoc-bot">
+        <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8.01" y2="16"/><line x1="16" y1="16" x2="16.01" y2="16"/></svg>
+        <span>ربات انجمن</span>
+      </button>
+    </div>
+    <div class="hub-footer-copy">انجمن علمی ریاضی دانشگاه تربیت دبیر شهید رجایی</div>
+  `;
+
+  hub.appendChild(footer);
+
+  footer.querySelector("#btn-assoc-channel").addEventListener("click", () => {
+    openTg("https://t.me/math_rajae");
+  });
+  footer.querySelector("#btn-assoc-bot").addEventListener("click", () => {
+    openTg("https://t.me/Rajamathbot");
+  });
+})();
