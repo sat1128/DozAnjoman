@@ -1233,3 +1233,71 @@ loadV6RecentGames = function (filter = currentRecentFilter) {
     });
   }
 })();
+// === ورژن ۶.۱.۱: نمایش مسیر کامل ۸ سطح و دستاوردها در پروفایل ===
+function renderV61RankPath(pts) {
+  const modalCard = document.querySelector("#profile-modal .modal-card");
+  if (!modalCard) return;
+
+  let section = $("rank-path-section");
+  if (!section) {
+    section = document.createElement("div");
+    section.id = "rank-path-section";
+    section.className = "setting-group";
+    section.style.marginTop = "14px";
+    section.innerHTML = `
+      <span class="setting-label">🏅 مسیر سطوح و دستاوردها</span>
+      <div id="rank-path-list" class="rank-path-list"></div>
+    `;
+    modalCard.appendChild(section);
+  }
+
+  const list = $("rank-path-list");
+  if (!list) return;
+
+  const { curr } = getV6RankInfo(pts);
+  list.innerHTML = V6_RANKS.map((r) => {
+    const isCurrent = r.name === curr.name;
+    const isUnlocked = pts >= r.min;
+    const cls = isCurrent ? "current" : isUnlocked ? "unlocked" : "locked";
+    const status = isCurrent
+      ? `<span style="color:#facc15;">⭐ سطح فعلی</span>`
+      : isUnlocked
+      ? `<span style="color:#4ade80;">✅ باز شده</span>`
+      : `<span>🔒 ${r.min - pts} مانده</span>`;
+
+    return `
+      <div class="rank-path-item ${cls}">
+        <div class="rank-path-left">
+          <span class="rank-path-icon">${r.icon}</span>
+          <div class="rank-path-meta">
+            <strong>${r.name}</strong>
+            <small>از ${r.min} امتیاز</small>
+          </div>
+        </div>
+        <div class="rank-path-status">${status}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+(function hookRankPath() {
+  const origRefresh = refreshV6Profile;
+  refreshV6Profile = function () {
+    origRefresh();
+    if (typeof db !== "undefined" && typeof USER_ID !== "undefined") {
+      db.ref(`players/${USER_ID}/points`).once("value").then((s) => {
+        renderV61RankPath(s.val() || 0);
+      });
+    }
+  };
+
+  // با کلیک روی بجِ سطح در پروفایل، نرم اسکرول کنه به لیست سطوح
+  if ($("prof-rank-badge")) {
+    $("prof-rank-badge").style.cursor = "pointer";
+    $("prof-rank-badge").addEventListener("click", () => {
+      $("rank-path-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  refreshV6Profile();
+})();
