@@ -1392,7 +1392,7 @@ refreshV6Profile();
 // === فیکس دکمه برگشت داخل بازی‌ها (آیکون SVG + برگشت به منوی خود بازی) ===
 (function fixInGameBackButtons() {
   // ۱. تبدیل ایموجی دکمه برگشت داخل بازی‌ها به آیکون SVG
-  ["btn-leave-game", "btn-math-leave", "btn-mine-leave"].forEach((id) => {
+  ["btn-leave-game", "btn-leave-math", "btn-leave-mine"].forEach((id) => {
     const btn = $(id);
     if (btn && typeof V61_ICONS !== "undefined") {
       btn.innerHTML = V61_ICONS.back;
@@ -1423,7 +1423,7 @@ refreshV6Profile();
   }
 
   // ۳. برگشت دوئل ریاضی به منوی دوئل ریاضی
-  ["btn-math-leave", "btn-math-back"].forEach((id) => {
+  ["btn-leave-math", "btn-math-back"].forEach((id) => {
     $(id)?.addEventListener("click", () => {
       setTimeout(() => {
         if ($("screen-lobby")?.classList.contains("active") && $("screen-menu-math")) {
