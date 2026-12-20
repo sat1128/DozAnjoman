@@ -1730,3 +1730,11 @@ body[data-theme="crimson"] {
 .demo-mine-grid .dm-num { background: rgba(15, 23, 42, 0.75); color: #38bdf8; }
 .demo-mine-grid .dm-bomb { background: rgba(239, 68, 68, 0.35); border: 1px solid #f87171; animation: minePulsePrev 1.3s infinite; }
 .demo-mine-grid .dm-safe { background: rgba(74, 222, 128, 0.25); border: 1px solid #4ade80; color: #4ade80; }
+
+/* === فیکس ورژن ۶.۰.۲: اسکرول کامل مودال پروفایل و پنجره‌ها === */
+.modal-card {
+  max-height: 86vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 20px;
+}
