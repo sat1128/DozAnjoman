@@ -1389,3 +1389,23 @@ refreshV6Profile();
     openTg("https://t.me/Rajamathbot");
   });
 })();
+// === فیکس قطعی نمایش لوگوی انجمن در بالای صفحه اصلی ===
+(function forceAssociationLogo() {
+  if (document.querySelector(".hub-logo-wrap")) return;
+
+  const target =
+    document.querySelector(".hub-header") ||
+    document.querySelector("#screen-hub header") ||
+    document.querySelector("#hub-screen header") ||
+    document.querySelector("header") ||
+    document.querySelector("#screen-hub") ||
+    document.querySelector("#hub-screen");
+
+  if (!target) return;
+
+  const wrap = document.createElement("div");
+  wrap.className = "hub-logo-wrap";
+  wrap.style.margin = "0 auto 10px auto";
+  wrap.innerHTML = `<img src="./logo.png?v=2" alt="انجمن علمی ریاضی" />`;
+  target.prepend(wrap);
+})();
