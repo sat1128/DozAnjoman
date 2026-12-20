@@ -1065,3 +1065,36 @@ function initV6UI() {
 }
 
 initV6UI();
+// === فیکس ورژن ۶.۰.۱: جلوگیری از باز ماندن همزمان دو صفحه + باز شدن تضمینی پروفایل ===
+(function fixV6Bugs() {
+  // ۱. هر وقت هر صفحه‌ای active شد، بقیه صفحات خودکار بسته شن
+  const screens = document.querySelectorAll(".screen");
+  const obs = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      if (m.type === "attributes" && m.attributeName === "class") {
+        const el = m.target;
+        if (el.classList.contains("active")) {
+          screens.forEach((s) => {
+            if (s !== el && s.classList.contains("active")) s.classList.remove("active");
+          });
+        }
+      }
+    }
+  });
+  screens.forEach((s) => obs.observe(s, { attributes: true, attributeFilter: ["class"] }));
+
+  // ۲. باز و بسته شدن تضمینی مودال پروفایل
+  const profBtn = $("btn-open-profile");
+  if (profBtn) {
+    const freshProfBtn = profBtn.cloneNode(true);
+    profBtn.replaceWith(freshProfBtn);
+    freshProfBtn.addEventListener("click", () => {
+      $("profile-modal")?.classList.remove("hidden");
+      refreshV6Profile();
+    });
+  }
+  const closeProf = $("btn-close-profile");
+  if (closeProf) {
+    closeProf.addEventListener("click", () => $("profile-modal")?.classList.add("hidden"));
+  }
+})();
