@@ -1112,3 +1112,124 @@ initV6UI();
     c4Menu.appendChild(card);
   }
 })();
+
+// === ورژن ۶.۱: آیکون‌های SVG خطی، ۱۰ آواتار اختصاصی و بازی‌های اخیر شخصی ===
+const V61_ICONS = {
+  profile: `<svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+  leaderboard: `<svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`,
+  recent: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+  settings: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>`,
+  guide: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+  back: `<svg viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>`,
+};
+
+const V61_AVATARS = {
+  pi: `<svg viewBox="0 0 64 64"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#6366f1"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g1)"/><path d="M18 23h28M26 23v20c0 2-1 4-3 5M39 23v16c0 4 2 6 5 5" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/></svg>`,
+  sigma: `<svg viewBox="0 0 64 64"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#ef4444"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g2)"/><path d="M44 19H21l13 13-13 13h23" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`,
+  inf: `<svg viewBox="0 0 64 64"><defs><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g3)"/><path d="M22 39c-4 0-7-3-7-7s3-7 7-7c6 0 14 14 20 14 4 0 7-3 7-7s-3-7-7-7c-6 0-14 14-20 14Z" stroke="#fff" stroke-width="4.5" fill="none"/></svg>`,
+  bot: `<svg viewBox="0 0 64 64"><defs><linearGradient id="g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g4)"/><rect x="16" y="22" width="32" height="24" rx="8" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="26" cy="33" r="3.5" fill="#fff"/><circle cx="38" cy="33" r="3.5" fill="#fff"/><path d="M32 14v8M26 41h12" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+  crown: `<svg viewBox="0 0 64 64"><defs><linearGradient id="g5" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#facc15"/><stop offset="100%" stop-color="#d97706"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g5)"/><path d="M14 43l4-20 14 10 14-10 4 20H14Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="18" r="3" fill="#fff"/></svg>`,
+  gem: `<svg viewBox="0 0 64 64"><defs><linearGradient id="g6" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#2563eb"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g6)"/><polygon points="22,18 42,18 50,28 32,48 14,28" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/><path d="M14 28h36M22 18l10 30 10-30" stroke="#fff" stroke-width="2.5" opacity="0.8"/></svg>`,
+  cube: `<svg viewBox="0 0 64 64"><defs><linearGradient id="g7" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#9333ea"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g7)"/><polygon points="32,14 48,23 48,41 32,50 16,41 16,23" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/><path d="M32 32v18M32 32l16-9M32 32L16 23" stroke="#fff" stroke-width="3"/></svg>`,
+  atom: `<svg viewBox="0 0 64 64"><defs><linearGradient id="g8" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#14b8a6"/><stop offset="100%" stop-color="#0f766e"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g8)"/><ellipse cx="32" cy="32" rx="18" ry="7" fill="none" stroke="#fff" stroke-width="3" transform="rotate(30 32 32)"/><ellipse cx="32" cy="32" rx="18" ry="7" fill="none" stroke="#fff" stroke-width="3" transform="rotate(-30 32 32)"/><circle cx="32" cy="32" r="4" fill="#fff"/></svg>`,
+  shield: `<svg viewBox="0 0 64 64"><defs><linearGradient id="g9" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#64748b"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g9)"/><path d="M32 14l15 6v12c0 10-6.5 16.5-15 20-8.5-3.5-15-10-15-20V20l15-6Z" fill="none" stroke="#38bdf8" stroke-width="3.5"/><path d="M26 32l4 4 9-9" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  star: `<svg viewBox="0 0 64 64"><defs><linearGradient id="g10" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fb7185"/><stop offset="100%" stop-color="#f97316"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g10)"/><polygon points="32,14 37,26 50,27 40,36 43,49 32,42 21,49 24,36 14,27 27,26" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/></svg>`,
+};
+
+function getV61AvatarKey() {
+  const saved = localStorage.getItem("gc_avatar_svg");
+  return V61_AVATARS[saved] ? saved : "pi";
+}
+
+function applyV61Avatar(key) {
+  if (!V61_AVATARS[key]) key = "pi";
+  localStorage.setItem("gc_avatar_svg", key);
+  const svg = V61_AVATARS[key];
+  if ($("lobby-avatar")) $("lobby-avatar").innerHTML = svg;
+  if ($("prof-avatar")) $("prof-avatar").innerHTML = svg;
+  if (typeof db !== "undefined" && typeof USER_ID !== "undefined") {
+    db.ref(`players/${USER_ID}/avatarSvg`).set(key);
+  }
+  document.querySelectorAll(".avatar-item").forEach((el) => {
+    el.classList.toggle("selected", el.dataset.av === key);
+  });
+}
+
+// جایگزینی بازی‌های اخیر با نسخه کاملاً شخصی (فقط بازی‌های خود کاربر)
+loadV6RecentGames = function (filter = currentRecentFilter) {
+  currentRecentFilter = filter;
+  const list = $("recent-list");
+  if (!list) return;
+  list.innerHTML = `<div class="lb-empty">در حال بارگذاری...</div>`;
+
+  const myName = getPlayerName();
+  db.ref("recentGames").limitToLast(100).once("value").then((snap) => {
+    const raw = snap.val();
+    if (!raw) {
+      list.innerHTML = `<div class="lb-empty">هنوز بازی‌ای ثبت نکردی!</div>`;
+      return;
+    }
+    let items = Object.values(raw)
+      .filter((it) => it.uid === USER_ID || it.p1 === myName || it.p2 === myName)
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+
+    if (filter !== "all") items = items.filter((it) => it.game === filter);
+    items = items.slice(0, 5);
+
+    if (!items.length) {
+      list.innerHTML = `<div class="lb-empty">هنوز مسابقه‌ای در این بخش انجام ندادی!</div>`;
+      return;
+    }
+
+    list.innerHTML = items.map((it) => `
+      <div class="lb-row" style="flex-direction:column; align-items:flex-start; gap:4px;">
+        <div style="display:flex; justify-content:space-between; width:100%; font-weight:800;">
+          <span>${escapeHtml(it.gameTitle || "بازی")} • <small style="opacity:0.75;">${escapeHtml(it.mode || "")}</small></span>
+          <span style="color:var(--accent, #38bdf8); font-size:0.8rem;">${escapeHtml(it.result || "")}</span>
+        </div>
+        <div style="font-size:0.78rem; opacity:0.8;">
+          ${escapeHtml(it.p1 || "-")} 🆚 ${escapeHtml(it.p2 || "-")}
+        </div>
+      </div>
+    `).join("");
+  }).catch(() => {
+    list.innerHTML = `<div class="lb-empty">خطا در دریافت بازی‌های اخیر</div>`;
+  });
+};
+
+// راه‌اندازی ورژن ۶.۱
+(function initV61Visuals() {
+  // ۱. جایگزینی ایموجی دکمه‌های منو و راهنما با SVG خطی
+  const iconMap = {
+    "btn-open-profile": V61_ICONS.profile,
+    "btn-open-leaderboard": V61_ICONS.leaderboard,
+    "btn-open-recent": V61_ICONS.recent,
+    "btn-open-settings": V61_ICONS.settings,
+  };
+  Object.entries(iconMap).forEach(([id, svg]) => {
+    const span = $(id)?.querySelector(".hub-action-icon");
+    if (span) span.innerHTML = svg;
+  });
+  document.querySelectorAll("[data-guide]").forEach((b) => (b.innerHTML = V61_ICONS.guide));
+  document.querySelectorAll("[data-back-hub]").forEach((b) => (b.innerHTML = V61_ICONS.back));
+
+  // ۲. جایگزینی گرید آواتارها با ۱۰ آواتار SVG اختصاصی
+  const ag = $("avatar-grid");
+  if (ag) {
+    const cur = getV61AvatarKey();
+    ag.innerHTML = Object.entries(V61_AVATARS)
+      .map(([k, svg]) => `<button class="avatar-item ${k === cur ? "selected" : ""}" data-av="${k}">${svg}</button>`)
+      .join("");
+    ag.querySelectorAll(".avatar-item").forEach((btn) => {
+      btn.addEventListener("click", () => applyV61Avatar(btn.dataset.av));
+    });
+  }
+
+  // ۳. همگام‌سازی آواتار SVG با پروفایل
+  applyV61Avatar(getV61AvatarKey());
+  if (typeof db !== "undefined" && typeof USER_ID !== "undefined") {
+    db.ref(`players/${USER_ID}/avatarSvg`).once("value").then((s) => {
+      if (s.val() && V61_AVATARS[s.val()]) applyV61Avatar(s.val());
+    });
+  }
+})();
