@@ -1775,3 +1775,63 @@ body[data-theme="crimson"] {
   margin: 0 auto;
   filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.35));
 }
+/* === ورژن ۶.۱.۱: مسیر سطوح و دستاوردها در پروفایل === */
+.rank-path-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.rank-path-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--card-border);
+  transition: transform 0.15s;
+}
+.rank-path-item.unlocked {
+  background: rgba(34, 197, 94, 0.08);
+  border-color: rgba(74, 222, 128, 0.3);
+}
+.rank-path-item.current {
+  background: rgba(250, 204, 21, 0.14);
+  border-color: #facc15;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.2);
+}
+.rank-path-item.locked {
+  opacity: 0.55;
+}
+.rank-path-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rank-path-icon {
+  font-size: 1.45rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rank-path-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rank-path-meta strong {
+  font-size: 0.88rem;
+}
+.rank-path-meta small {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.rank-path-status {
+  font-size: 0.76rem;
+  font-weight: 800;
+}
