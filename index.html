@@ -24,7 +24,7 @@
           <span class="mini-disc p2"></span>
         </div>
         <div>
-          <h1>گیم‌سنتر انجمن <span class="badge-pro">v4.5</span></h1>
+          <h1>گیم‌سنتر انجمن <span class="badge-pro">v5.0</span></h1>
           <p id="user-greeting" class="subtitle">خوش اومدی!</p>
         </div>
       </div>
@@ -54,11 +54,12 @@
 
     <!-- انتخاب بازی -->
     <div class="gc-tabs">
-      <button class="gc-tab active" data-game="connect4">🔴 دوز چهارتایی</button>
-      <button class="gc-tab" data-game="math">⚡ دوئل ریاضی</button>
+      <button class="gc-tab active" data-game="connect4">🔴 دوز</button>
+      <button class="gc-tab" data-game="math">⚡ ریاضی</button>
+      <button class="gc-tab" data-game="mine">💣 مین‌روب</button>
     </div>
 
-    <!-- پنل بازی ۱: دوز چهارتایی -->
+    <!-- پنل ۱: دوز چهارتایی -->
     <div id="panel-connect4" style="display:flex; flex-direction:column; gap:14px;">
       <section class="card">
         <h2 class="section-title">🌐 بازی آنلاین</h2>
@@ -69,7 +70,6 @@
           <button id="btn-cancel-match" class="btn-text-danger">لغو</button>
         </div>
         <button id="btn-open-tournament" class="btn btn-gold">🏆 تورنومنت دوز (۴ و ۸ نفره)</button>
-
         <div class="room-opts-box">
           <div class="room-opts-row">
             <span>⏱️ تایمر ۲۵ ثانیه‌ای نوبت</span>
@@ -82,7 +82,6 @@
             <button class="mini-chip c4-starter-opt" data-starter="random">تصادفی 🎲</button>
           </div>
         </div>
-
         <button id="btn-create-room" class="btn btn-primary">➕ ساخت اتاق خصوصی و دعوت دوست</button>
         <div class="divider"><span>یا ورود با کد اتاق / تماشا</span></div>
         <div class="join-row">
@@ -90,7 +89,6 @@
           <button id="btn-join-room" class="btn btn-secondary">ورود</button>
         </div>
       </section>
-
       <section class="card">
         <h2 class="section-title">🤖 بازی با هوش مصنوعی</h2>
         <div class="ai-grid">
@@ -101,19 +99,17 @@
       </section>
     </div>
 
-    <!-- پنل بازی ۲: دوئل ریاضی -->
+    <!-- پنل ۲: دوئل ریاضی -->
     <div id="panel-math" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
       <section class="card">
         <h2 class="section-title">⚡ دوئل ریاضی (۳ قلب ❤️❤️❤️)</h2>
         <button id="btn-math-tour" class="btn btn-gold">🏆 تورنومنت ریاضی (۴ و ۸ نفره)</button>
-
         <div class="room-opts-box">
           <div class="room-opts-row">
             <span>⏱️ دوئل زمان‌دار (کاهش تدریجی وقت)</span>
             <input id="math-online-timed" type="checkbox" checked />
           </div>
         </div>
-
         <button id="btn-math-create" class="btn btn-gradient">⚔️ ساخت اتاق دوئل ۱ به ۱</button>
         <div class="divider"><span>یا ورود به دوئل دوستت</span></div>
         <div class="join-row">
@@ -121,12 +117,55 @@
           <button id="btn-math-join" class="btn btn-secondary">ورود</button>
         </div>
       </section>
-
       <section class="card">
         <h2 class="section-title">🧠 تمرین و رکوردزنی</h2>
         <div class="options-grid">
           <button id="btn-math-solo" class="btn btn-primary">⚡ تمرین زمان‌دار</button>
           <button id="btn-math-solo-untimed" class="btn btn-secondary">🧘 تمرین بدون زمان</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- پنل ۳: مین‌روب -->
+    <div id="panel-mine" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <section class="card">
+        <h2 class="section-title">💣 مین‌روب (صفحه ۸×۸ • ۹ بمب)</h2>
+        <div class="room-opts-box">
+          <div class="room-opts-row"><span>🎮 سبک بازی:</span></div>
+          <div class="options-grid">
+            <button class="mini-chip mine-variant-opt selected" data-variant="find">🎯 پیدا کردن بمب (اول ۵ بمب)</button>
+            <button class="mini-chip mine-variant-opt" data-variant="escape">🏃 فرار از بمب (امتیازی)</button>
+          </div>
+          <div id="mine-target-wrap" class="hidden" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+            <div class="room-opts-row"><span>🏁 شرط پایان (فرار از بمب):</span></div>
+            <div class="mini-chips">
+              <button class="mini-chip mine-target-opt selected" data-target="0">تا آخر صفحه</button>
+              <button class="mini-chip mine-target-opt" data-target="50">۵۰ امتیاز</button>
+              <button class="mini-chip mine-target-opt" data-target="100">۱۰۰ امتیاز</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-mine-quick" class="btn btn-gradient">⚡ جستجوی حریف تصادفی</button>
+        <div id="mine-quick-status" class="match-status hidden">
+          <div class="spinner"></div>
+          <span>در حال پیدا کردن حریف مین‌روب...</span>
+          <button id="btn-mine-cancel-quick" class="btn-text-danger">لغو</button>
+        </div>
+        <button id="btn-mine-tour" class="btn btn-gold">🏆 تورنومنت مین‌روب (۴ و ۸ نفره)</button>
+        <button id="btn-mine-create" class="btn btn-primary">➕ ساخت اتاق خصوصی و دعوت دوست</button>
+        <div class="divider"><span>یا ورود با کد اتاق</span></div>
+        <div class="join-row">
+          <input id="mine-code-input" type="tel" maxlength="4" placeholder="کد ۴ رقمی" />
+          <button id="btn-mine-join" class="btn btn-secondary">ورود</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">🤖 تک‌نفره و ربات</h2>
+        <div class="options-grid">
+          <button id="btn-mine-ai" class="btn btn-primary">🤖 دوئل با ربات</button>
+          <button id="btn-mine-solo" class="btn btn-secondary">🚩 تک‌نفره (فرار از بمب)</button>
         </div>
       </section>
     </div>
@@ -206,6 +245,100 @@
     </div>
   </main>
 
+  <!-- صفحه تورنومنت مین‌روب -->
+  <main id="screen-mine-tour" class="screen">
+    <header class="game-topbar">
+      <button id="btn-leave-mintour" class="icon-btn" title="بازگشت">↩️</button>
+      <span id="mintour-badge" class="pill">🏆 جام مین‌روب</span>
+      <button id="btn-share-mintour" class="icon-btn hidden" title="دعوت به جام">📤</button>
+    </header>
+    <div id="mintour-setup" class="card">
+      <h2 class="section-title">💣 ساخت جام حذفی مین‌روب</h2>
+      <div class="options-grid">
+        <button class="chip mintour-size-btn selected" data-size="4">۴ نفره (سریع)</button>
+        <button class="chip mintour-size-btn" data-size="8">۸ نفره (حرفه‌ای)</button>
+      </div>
+      <button id="btn-create-mintour" class="btn btn-gold">➕ ساخت جام مین‌روب</button>
+      <div class="divider"><span>یا ورود با کد جام</span></div>
+      <div class="join-row">
+        <input id="mintour-code-input" type="tel" maxlength="4" placeholder="کد ۴ رقمی" />
+        <button id="btn-join-mintour" class="btn btn-secondary">ورود</button>
+      </div>
+    </div>
+    <div id="mintour-active" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+      <div id="mintour-status" class="turn-status">در حال بارگذاری...</div>
+      <div id="mintour-champ" class="card champion-card hidden">
+        <div style="font-size:2.6rem;">👑</div>
+        <div class="subtitle">قهرمان مین‌روب</div>
+        <h2 id="mintour-champ-name">-</h2>
+      </div>
+      <div id="mintour-waiting" class="card hidden">
+        <h3 class="section-title">بازیکنان ثبت‌نام‌شده</h3>
+        <div id="mintour-players" class="lb-list"></div>
+      </div>
+      <div id="mintour-bracket-wrap" class="hidden">
+        <div id="mintour-bracket" class="bracket-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- صفحه بازی مین‌روب -->
+  <main id="screen-mine" class="screen">
+    <header class="game-topbar">
+      <button id="btn-leave-mine" class="icon-btn" title="خروج">↩️</button>
+      <div class="room-info">
+        <span id="mine-room-badge" class="pill">مین‌روب</span>
+        <span id="mine-mode-pill" class="pill">🎯 شکار بمب</span>
+      </div>
+      <button id="btn-share-mine" class="icon-btn hidden" title="دعوت دوست">📤</button>
+    </header>
+
+    <section class="scoreboard">
+      <div id="mine-p1-card" class="player-card">
+        <div class="player-meta">
+          <span id="mine-p1-name" class="player-name">بازیکن ۱</span>
+          <span id="mine-p1-score" class="player-score">0</span>
+          <span id="mine-p1-streak" class="mine-streak-tag"></span>
+        </div>
+      </div>
+      <div class="vs-box">
+        <span id="mine-center-label" class="vs-label">هدف</span>
+        <span id="mine-center-val" class="timer-text">5 💣</span>
+      </div>
+      <div id="mine-p2-card" class="player-card">
+        <div class="player-meta right">
+          <span id="mine-p2-name" class="player-name">حریف</span>
+          <span id="mine-p2-score" class="player-score">0</span>
+          <span id="mine-p2-streak" class="mine-streak-tag"></span>
+        </div>
+      </div>
+    </section>
+
+    <div id="mine-status" class="turn-status">در حال آماده‌سازی...</div>
+
+    <div class="mine-board-wrap">
+      <div id="mine-fx-layer" class="mine-fx-layer"></div>
+      <div id="mine-board" class="mine-board"></div>
+    </div>
+
+    <div id="mine-solo-tools" class="hidden" style="display:flex; justify-content:center; gap:10px; margin-top:4px;">
+      <button id="btn-mine-flag" class="btn btn-secondary" style="width:auto; padding:10px 20px;">🚩 حالت پرچم: خاموش</button>
+    </div>
+
+    <div id="mine-over-overlay" class="overlay hidden">
+      <div id="mine-over-card" class="modal-card center">
+        <div id="mine-over-emoji" class="winner-emoji">🏆</div>
+        <h2 id="mine-over-title">پایان بازی</h2>
+        <p id="mine-over-sub" class="subtitle"></p>
+        <div id="mine-over-pts" class="points-badge hidden">+15 امتیاز</div>
+        <div class="modal-actions">
+          <button id="btn-mine-rematch" class="btn btn-primary">🔄 دست بعدی</button>
+          <button id="btn-mine-back" class="btn btn-secondary">🏠 بازگشت</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
   <!-- صفحه بازی دوئل ریاضی -->
   <main id="screen-math" class="screen">
     <header class="game-topbar">
@@ -216,7 +349,6 @@
       </div>
       <button id="btn-share-math" class="icon-btn hidden" title="دعوت دوست">📤</button>
     </header>
-
     <section class="scoreboard">
       <div class="player-card">
         <div class="player-meta">
@@ -235,15 +367,10 @@
         </div>
       </div>
     </section>
-
-    <div class="timer-track">
-      <div id="math-timer-fill" class="timer-fill"></div>
-    </div>
-
+    <div class="timer-track"><div id="math-timer-fill" class="timer-fill"></div></div>
     <div id="math-feedback" class="turn-status">آماده‌ای؟</div>
     <div id="math-question-text" class="math-question-box">...</div>
     <div id="math-options" class="math-options-grid"></div>
-
     <div id="math-over-overlay" class="overlay hidden">
       <div class="modal-card center">
         <div id="math-over-emoji" class="winner-emoji">🏆</div>
@@ -298,11 +425,9 @@
       <button class="react-btn" data-emoji="😤">😤</button>
       <button class="react-btn" data-emoji="🤯">🤯</button>
     </div>
-
     <div id="view-board-bar" class="view-board-bar hidden">
       <button id="btn-reopen-gameover" class="btn btn-primary">📋 بازگشت به پنجره نتیجه</button>
     </div>
-
     <div id="game-over-overlay" class="overlay hidden">
       <div class="modal-card center">
         <div id="winner-emoji" class="winner-emoji">🏆</div>
@@ -353,9 +478,10 @@
     <div class="modal-card lb-modal">
       <div class="modal-header"><h2>🏆 جدول برترین‌ها</h2><button id="btn-close-lb" class="icon-btn">✖️</button></div>
       <div class="lb-game-tabs">
-        <button class="lb-game-tab active" data-game="all">🌟 همه بازی‌ها</button>
+        <button class="lb-game-tab active" data-game="all">🌟 همه</button>
         <button class="lb-game-tab" data-game="connect4">🔴 دوز</button>
         <button class="lb-game-tab" data-game="math">⚡ ریاضی</button>
+        <button class="lb-game-tab" data-game="mine">💣 مین‌روب</button>
       </div>
       <div class="lb-tabs">
         <button class="lb-tab active" data-period="daily">روزانه</button>
@@ -400,5 +526,6 @@
   <script src="tournament.js"></script>
   <script src="app.js"></script>
   <script src="math-duel.js"></script>
+  <script src="minesweeper.js"></script>
 </body>
 </html>
