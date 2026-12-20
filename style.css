@@ -1080,3 +1080,189 @@ input:focus {
   cursor: not-allowed;
   filter: grayscale(0.7);
 }
+
+/* === ورژن ۵.۰: مین‌روب و انیمیشن‌های برد و باخت === */
+.gc-tabs {
+  grid-template-columns: repeat(3, 1fr);
+}
+.gc-tab {
+  font-size: 0.8rem;
+  padding: 10px 4px;
+}
+.lb-game-tabs {
+  grid-template-columns: repeat(4, 1fr);
+}
+.lb-game-tab {
+  font-size: 0.72rem;
+  padding: 7px 2px;
+}
+
+.mine-board-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  margin: 0 auto;
+}
+
+.mine-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+  background: var(--card);
+  border: 2px solid var(--card-border);
+  border-radius: 18px;
+  padding: 8px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.mine-board.shake {
+  animation: boardShake 0.42s cubic-bezier(.36,.07,.19,.97) both;
+}
+
+@keyframes boardShake {
+  10%, 90% { transform: translate3d(-2px, 0, 0); }
+  20%, 80% { transform: translate3d(4px, 0, 0); }
+  30%, 50%, 70% { transform: translate3d(-5px, 0, 0); }
+  40%, 60% { transform: translate3d(5px, 0, 0); }
+}
+
+.mine-cell {
+  aspect-ratio: 1;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(145deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04));
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+  transition: transform 0.12s, background 0.2s, border-color 0.2s;
+}
+
+.mine-cell:active { transform: scale(0.9); }
+
+.mine-cell.open {
+  background: rgba(15, 23, 42, 0.55);
+  border-color: rgba(255, 255, 255, 0.06);
+  cursor: default;
+}
+
+.mine-cell.ripple-in {
+  animation: mineRipple 0.28s ease-out backwards;
+}
+
+@keyframes mineRipple {
+  0% { transform: scale(0.55); opacity: 0.2; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.mine-cell.bomb-hit {
+  background: radial-gradient(circle, #ef4444 10%, #991b1b 90%);
+  border-color: #fca5a5;
+  animation: mineBlast 0.45s ease-out;
+}
+
+.mine-cell.bomb-found-p1 {
+  background: radial-gradient(circle, #ef4444 15%, #7f1d1d 90%);
+  border-color: #f87171;
+  animation: mineBlast 0.4s ease-out;
+}
+
+.mine-cell.bomb-found-p2 {
+  background: radial-gradient(circle, #eab308 15%, #713f12 90%);
+  border-color: #fde047;
+  animation: mineBlast 0.4s ease-out;
+}
+
+@keyframes mineBlast {
+  0% { transform: scale(0.6); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.9); }
+  50% { transform: scale(1.18); box-shadow: 0 0 22px 6px rgba(249, 115, 22, 0.75); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+.mine-cell.picked-me {
+  border: 2px solid #38bdf8;
+  background: rgba(56, 189, 248, 0.22);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+}
+
+.mine-cell.flagged {
+  background: rgba(250, 204, 21, 0.16);
+  border-color: #facc15;
+}
+
+.mine-cell.num-1 { color: #38bdf8; }
+.mine-cell.num-2 { color: #4ade80; }
+.mine-cell.num-3 { color: #f87171; }
+.mine-cell.num-4 { color: #c084fc; }
+.mine-cell.num-5 { color: #fb923c; }
+.mine-cell.num-6 { color: #2dd4bf; }
+
+.mine-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  overflow: visible;
+}
+
+.float-score {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 0.95rem;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  animation: floatScoreUp 1.15s ease-out forwards;
+}
+
+.float-score.pos { color: #4ade80; background: rgba(20, 83, 45, 0.85); border: 1px solid #4ade80; }
+.float-score.neg { color: #fca5a5; background: rgba(127, 29, 29, 0.9); border: 1px solid #f87171; }
+.float-score.shared { color: #fde047; background: rgba(113, 63, 18, 0.9); border: 1px solid #facc15; }
+
+@keyframes floatScoreUp {
+  0% { transform: translate(-50%, 0) scale(0.7); opacity: 0; }
+  20% { transform: translate(-50%, -18px) scale(1.12); opacity: 1; }
+  100% { transform: translate(-50%, -62px) scale(0.95); opacity: 0; }
+}
+
+.mine-streak-tag {
+  font-size: 0.72rem;
+  color: #fb923c;
+  font-weight: 800;
+}
+
+/* انیمیشن‌های مودال برد و باخت */
+.modal-card.win-fx {
+  border: 2px solid #facc15 !important;
+  box-shadow: 0 0 38px rgba(250, 204, 21, 0.38) !important;
+  animation: modalWinPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-card.lose-fx {
+  border: 2px solid rgba(248, 113, 113, 0.6) !important;
+  box-shadow: 0 0 30px rgba(239, 68, 68, 0.25) !important;
+  animation: modalLoseShake 0.45s ease-in-out;
+}
+
+@keyframes modalWinPop {
+  0% { transform: scale(0.72); opacity: 0; }
+  65% { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+@keyframes modalLoseShake {
+  0% { transform: translateX(0); filter: grayscale(0.6); }
+  25% { transform: translateX(-8px); }
+  50% { transform: translateX(8px); }
+  75% { transform: translateX(-5px); }
+  100% { transform: translateX(0); filter: grayscale(0); }
+}
