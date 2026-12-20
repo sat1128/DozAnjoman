@@ -1937,3 +1937,8 @@ body[data-theme="crimson"] {
   color: var(--text, #ffffff) !important;
   border: 1px solid var(--border, rgba(255, 255, 255, 0.18)) !important;
 }
+.mine-ai-diff-btn {
+  background: var(--surface-2, rgba(255, 255, 255, 0.1)) !important;
+  color: var(--text, #ffffff) !important;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.18)) !important;
+}
