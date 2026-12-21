@@ -1434,3 +1434,60 @@ refreshV6Profile();
     });
   });
 })();
+// === فیکس فوری ذخیره و نمایش اسم کاربر ===
+(function fixPlayerNamePersistence() {
+  const getSavedCustomName = () =>
+    (localStorage.getItem("doz_name") || localStorage.getItem("c4_player_name") || "").trim();
+
+  // ۱. اولویت دادن به اسم ذخیره‌شده به جای اسم پیش‌فرض تلگرام
+  window.getPlayerName = function () {
+    const saved = getSavedCustomName();
+    if (saved) return saved;
+    const inputVal = (document.getElementById("player-name-input")?.value || "").trim();
+    if (inputVal) return inputVal;
+    return (typeof tgUser !== "undefined" && tgUser?.first_name) || "بازیکن";
+  };
+
+  const applyNameEverywhere = (val) => {
+    const inp = document.getElementById("player-name-input");
+    if (inp) inp.value = val;
+    const gr = document.getElementById("user-greeting");
+    if (gr) gr.textContent = `سلام ${val} 👋 آماده‌ای؟`;
+    const pn = document.getElementById("prof-name");
+    if (pn) pn.textContent = val;
+  };
+
+  // ۲. اعمال فوری اسم ذخیره‌شده هنگام باز شدن اپ
+  const initialName = getSavedCustomName();
+  if (initialName) {
+    applyNameEverywhere(initialName);
+  } else if (typeof db !== "undefined" && typeof USER_ID !== "undefined") {
+    db.ref(`players/${USER_ID}/name`).once("value").then((s) => {
+      const dbName = (s.val() || "").trim();
+      if (dbName) {
+        localStorage.setItem("doz_name", dbName);
+        localStorage.setItem("c4_player_name", dbName);
+        applyNameEverywhere(dbName);
+      }
+    });
+  }
+
+  // ۳. اتصال مجدد دکمه ذخیره به هر دو کلید + دیتابیس
+  const saveBtn = document.getElementById("btn-save-name");
+  if (saveBtn) {
+    const freshBtn = saveBtn.cloneNode(true);
+    saveBtn.replaceWith(freshBtn);
+    freshBtn.addEventListener("click", () => {
+      const val = (document.getElementById("player-name-input")?.value || "").trim();
+      if (!val) return;
+      localStorage.setItem("doz_name", val);
+      localStorage.setItem("c4_player_name", val);
+      applyNameEverywhere(val);
+      if (typeof db !== "undefined" && typeof USER_ID !== "undefined") {
+        db.ref(`players/${USER_ID}/name`).set(val);
+      }
+      freshBtn.textContent = "ذخیره شد ✅";
+      setTimeout(() => (freshBtn.textContent = "ذخیره"), 1200);
+    });
+  }
+})();
