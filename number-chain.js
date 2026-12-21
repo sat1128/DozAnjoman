@@ -2696,7 +2696,7 @@
         <h3>زنجیره عدد</h3>
         <p>گروهی سه‌نفره، دوئل، ربات و تک‌نفره</p>
       </div>
-      <span class="game-hub-arrow">‹</span>
+      <span class="game-hub-arrow">❯</span>
     `;
 
     const manualBtn = document.getElementById('btn-open-number-chain');
