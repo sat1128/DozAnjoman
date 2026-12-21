@@ -1491,3 +1491,32 @@ refreshV6Profile();
     });
   }
 })();
+// === دکمه راه ارتباطی و پشتیبانی انجمن ===
+(function injectSupportButton() {
+  const footer = document.querySelector(".hub-footer");
+  if (!footer || document.getElementById("btn-assoc-support")) return;
+
+  const SUPPORT_URL = "https://t.me/rajaeemath_admin";
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "hub-footer-btn";
+  btn.id = "btn-assoc-support";
+  btn.style.cssText = "width:100%; margin-top:8px; justify-content:center;";
+  btn.innerHTML = `
+    <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>پشتیبانی و ارتباط با انجمن (گزارش باگ / پیشنهاد)</span>
+  `;
+
+  btn.addEventListener("click", () => {
+    if (window.Telegram?.WebApp?.openTelegramLink) {
+      window.Telegram.WebApp.openTelegramLink(SUPPORT_URL);
+    } else {
+      window.open(SUPPORT_URL, "_blank");
+    }
+  });
+
+  const copyEl = footer.querySelector(".hub-footer-copy");
+  if (copyEl) footer.insertBefore(btn, copyEl);
+  else footer.appendChild(btn);
+})();
