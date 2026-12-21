@@ -129,9 +129,17 @@
     return res.valid && Math.abs(res.value - target) < 1e-9;
   }
 
-  // Generate random valid target (1..100). Every integer 1..100 is solvable with non-repeating digits & 4 ops.
-  function generateTarget() {
-    return Math.floor(Math.random() * 79) + 1;
+  // Generate random valid target (1..79) without repeating previous targets in the same match
+  function generateTarget(usedList) {
+    const used = new Set(Array.isArray(usedList) ? usedList : (usedList ? Array.from(usedList) : []));
+    const pool = [];
+    for (let n = 1; n <= 79; n++) {
+      if (!used.has(n)) pool.push(n);
+    }
+    if (pool.length === 0) {
+      return Math.floor(Math.random() * 79) + 1;
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
   }
 
   // AI Expression Solver: finds real valid non-repeating expressions of desired length (3, 5, 7, or 9)
@@ -275,6 +283,35 @@
         transition: transform 0.14s ease, background 0.2s;
       }
       .nc-back-btn:active, .nc-icon-btn:active { transform: scale(0.94); }
+
+      .nc-icon-sq {
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        background: var(--surface-2, rgba(255,255,255,0.08));
+        color: var(--text, #fff);
+        border: 1px solid var(--border, rgba(255,255,255,0.14));
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.14s ease;
+        flex-shrink: 0;
+      }
+      .nc-icon-sq:active { transform: scale(0.92); }
+      .nc-pill-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 18px;
+        border-radius: 999px;
+        background: var(--surface, rgba(255,255,255,0.08));
+        border: 1px solid var(--border, rgba(255,255,255,0.15));
+        font-size: 15px;
+        font-weight: 900;
+        color: var(--text, #fff);
+      }
+
 
       .nc-title-wrap { text-align: center; flex: 1; }
       .nc-title {
@@ -1051,12 +1088,9 @@
       <!-- SCREEN 1: MAIN MENU -->
       <div id="nc-menu-screen" class="nc-screen active">
         <div class="nc-topbar">
-          <button class="nc-back-btn" id="nc-exit-hub">← گیم‌سنتر</button>
-          <div class="nc-title-wrap">
-            <h1 class="nc-title">⛓️ زنجیره عدد</h1>
-            <div class="nc-subtitle">عدد بساز، زنجیره رو طولانی کن!</div>
-          </div>
-          <button class="nc-icon-btn" id="nc-open-guide">📖 راهنما</button>
+          <button class="nc-icon-sq" id="nc-exit-hub" title="بازگشت"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg></button>
+          <span class="nc-pill-title">⛓️ زنجیره عدد</span>
+          <button class="nc-icon-sq" id="nc-open-guide" title="راهنما"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>
         </div>
 
         <div class="nc-hero">
@@ -1097,11 +1131,9 @@
       <!-- SCREEN 2: CONFIG / SETUP (Solo, AI, Online Create/Join) -->
       <div id="nc-setup-screen" class="nc-screen">
         <div class="nc-topbar">
-          <button class="nc-back-btn" id="nc-setup-back">← بازگشت</button>
-          <div class="nc-title-wrap">
-            <h2 class="nc-title" id="nc-setup-title">تنظیمات بازی</h2>
-          </div>
-          <div style="width:68px;"></div>
+          <button class="nc-icon-sq" id="nc-setup-back" title="بازگشت"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg></button>
+          <span class="nc-pill-title" id="nc-setup-title">تنظیمات بازی</span>
+          <div style="width:42px;"></div>
         </div>
 
         <div id="nc-setup-body"></div>
@@ -1110,10 +1142,8 @@
       <!-- SCREEN 3: ONLINE WAITING LOBBY (Duel & Group Relay) -->
       <div id="nc-lobby-screen" class="nc-screen">
         <div class="nc-topbar">
-          <button class="nc-back-btn" id="nc-lobby-leave">← خروج از اتاق</button>
-          <div class="nc-title-wrap">
-            <h2 class="nc-title" id="nc-lobby-title">اتاق انتظار</h2>
-          </div>
+          <button class="nc-icon-sq" id="nc-lobby-leave" title="خروج"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg></button>
+          <span class="nc-pill-title" id="nc-lobby-title">اتاق انتظار</span>
           <button class="nc-icon-btn" id="nc-lobby-copy">📋 کد</button>
         </div>
 
@@ -1256,6 +1286,7 @@
     verifying: false,
     roundIndex: 1,
     target: 46,
+    usedTargets: [],
     roundLeft: 45,
     matchLeft: 180,
     tokens: [],
@@ -1458,6 +1489,7 @@
     state.active = true;
     state.verifying = false;
     state.roundIndex = 1;
+    state.usedTargets = [];
     state.matchLeft = state.totalMatchSec;
     state.myEntityId = user.id;
 
@@ -1476,7 +1508,8 @@
   function startLocalRound() {
     clearTimers();
     state.verifying = false;
-    state.target = generateTarget();
+    state.target = generateTarget(state.usedTargets);
+    state.usedTargets.push(state.target);
     state.roundLeft = state.roundSec;
     state.tokens = [];
     state.usedSet = new Set();
@@ -1655,7 +1688,8 @@
       teamCount: numTeams,
       teamSize,
       roundIndex: 1,
-      target: generateTarget(),
+      target: generateTarget([]),
+      usedTargets: [],
       roundEndsAt: 0,
       matchEndsAt: 0,
       lastBell: null,
@@ -1922,10 +1956,12 @@
 
     // All teams are full and everyone is ready -> elect captains & start!
     const now = Date.now();
+    const firstTarget = generateTarget([]);
     const updates = {
       status: 'playing',
       roundIndex: 1,
-      target: generateTarget(),
+      target: firstTarget,
+      usedTargets: [firstTarget],
       roundEndsAt: now + data.roundSec * 1000,
       matchEndsAt: now + data.totalMatchSec * 1000,
       lastBell: null
@@ -2060,10 +2096,14 @@
           return;
         }
         const now = Date.now();
+        const prevUsed = Array.isArray(data.usedTargets) ? data.usedTargets.slice() : (data.target ? [data.target] : []);
+        const nextTarget = generateTarget(prevUsed);
+        prevUsed.push(nextTarget);
         const updates = {
           status: 'playing',
           roundIndex: data.roundIndex + 1,
-          target: generateTarget(),
+          target: nextTarget,
+          usedTargets: prevUsed,
           roundEndsAt: now + data.roundSec * 1000,
           lastBell: null
         };
@@ -2557,16 +2597,17 @@
   }
 
   function integrateGameCenterUI() {
-    // 1. Add "⛓️ زنجیره" tab to Leaderboard modal
-    const lbTabSample = document.querySelector('.lb-game-tab');
-    if (lbTabSample && lbTabSample.parentElement && !document.querySelector('.lb-game-tab[data-game="numberchain"]')) {
+    // 1. Add "⛓️ زنجیره" tab STRICTLY inside #leaderboard-modal
+    const lbModal = document.getElementById('leaderboard-modal');
+    const lbTabSample = lbModal ? lbModal.querySelector('.lb-game-tab') : null;
+    if (lbTabSample && lbTabSample.parentElement && !lbModal.querySelector('[data-game="numberchain"]')) {
       lbTabSample.parentElement.style.flexWrap = 'wrap';
-      const btn = document.createElement('button');
-      btn.className = 'lb-game-tab';
+      const btn = lbTabSample.cloneNode(false);
+      btn.classList.remove('active');
       btn.dataset.game = 'numberchain';
       btn.textContent = '⛓️ زنجیره';
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.lb-game-tab').forEach(t => t.classList.remove('active'));
+        lbModal.querySelectorAll('.lb-game-tab').forEach(t => t.classList.remove('active'));
         btn.classList.add('active');
         if (typeof window.loadLeaderboard === 'function') {
           const period = (window.state && window.state.lbPeriod) || 'daily';
@@ -2576,15 +2617,17 @@
       lbTabSample.parentElement.appendChild(btn);
     }
 
-    // 2. Add "⛓️ زنجیره" tab to Recent Games modal
-    const recentTabSample = document.querySelector('.recent-game-tab');
-    if (recentTabSample && recentTabSample.parentElement && !document.querySelector('.recent-game-tab[data-rgame="numberchain"]')) {
-      const btn = document.createElement('button');
-      btn.className = 'recent-game-tab';
+    // 2. Add "⛓️ زنجیره" tab STRICTLY inside #recent-modal (no duplicates!)
+    const recentModal = document.getElementById('recent-modal');
+    const recentTabSample = recentModal ? recentModal.querySelector('.recent-game-tab') : null;
+    if (recentTabSample && recentTabSample.parentElement && !recentModal.querySelector('[data-rgame="numberchain"]')) {
+      recentTabSample.parentElement.style.flexWrap = 'wrap';
+      const btn = recentTabSample.cloneNode(false);
+      btn.classList.remove('active');
       btn.dataset.rgame = 'numberchain';
       btn.textContent = '⛓️ زنجیره';
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.recent-game-tab').forEach(t => t.classList.remove('active'));
+        recentModal.querySelectorAll('.recent-game-tab').forEach(t => t.classList.remove('active'));
         btn.classList.add('active');
         if (typeof window.loadV6RecentGames === 'function') {
           window.loadV6RecentGames('numberchain');
@@ -2592,6 +2635,34 @@
       });
       recentTabSample.parentElement.appendChild(btn);
     }
+
+    // 2.5. Fix Tournament Back Buttons across Connect4, Math Duel & Minesweeper
+    const tourBackSVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>`;
+    const tourConfigs = [
+      { screenSel: '#screen-tournament', targetMenu: 'screen-menu-connect4' },
+      { screenSel: '#screen-math-tournament, #screen-math-tour', targetMenu: 'screen-menu-math' },
+      { screenSel: '#screen-mine-tournament, #screen-mine-tour', targetMenu: 'screen-menu-mine' },
+    ];
+    tourConfigs.forEach(cfg => {
+      document.querySelectorAll(cfg.screenSel).forEach(scr => {
+        const backBtn = scr.querySelector('.game-topbar .icon-btn, [id*="back"], [id*="leave"]');
+        if (backBtn) {
+          backBtn.innerHTML = tourBackSVG;
+          if (cfg.targetMenu !== 'screen-menu-mine') {
+            backBtn.addEventListener('click', () => {
+              setTimeout(() => {
+                const target = document.getElementById(cfg.targetMenu);
+                const lobby = document.getElementById('screen-lobby');
+                if (target && lobby && lobby.classList.contains('active')) {
+                  lobby.classList.remove('active');
+                  target.classList.add('active');
+                }
+              }, 20);
+            });
+          }
+        }
+      });
+    });
 
     // 3. Add "⛓️ برد زنجیره" card to Profile modal (next to برد مین‌روب)
     const mineStatEl = document.getElementById('stat-wins-mine');
