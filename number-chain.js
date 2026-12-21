@@ -131,7 +131,7 @@
 
   // Generate random valid target (1..100). Every integer 1..100 is solvable with non-repeating digits & 4 ops.
   function generateTarget() {
-    return Math.floor(Math.random() * 100) + 1;
+    return Math.floor(Math.random() * 79) + 1;
   }
 
   // AI Expression Solver: finds real valid non-repeating expressions of desired length (3, 5, 7, or 9)
@@ -1061,7 +1061,7 @@
 
         <div class="nc-hero">
           <span class="nc-hero-badge">بدون تکرار • ۰ تا ۹ • چهار عمل اصلی</span>
-          <p>عدد هدف (۱ تا ۱۰۰) رو با <b>بیشترین تعداد خونه</b> و <b>کمترین زمان</b> بساز و زنگ رو بزن! امتیاز = زمان باقی‌مانده × تعداد خونه.</p>
+          <p>عدد هدف (۱ تا ۷۹) رو با <b>بیشترین تعداد خونه</b> و <b>کمترین زمان</b> بساز و زنگ رو بزن! امتیاز = زمان باقی‌مانده × تعداد خونه.</p>
           <div class="nc-best-row">
             <span>🏆 رکورد تک‌نفره: <b id="nc-best-score">۰</b></span>
           </div>
@@ -1224,7 +1224,7 @@
             <button class="nc-icon-btn" id="nc-close-guide" style="padding:4px 10px;">✕</button>
           </div>
           <div style="font-size:13px; line-height:1.8; opacity:0.92;">
-            <p>• عدد هدف بین <b>۱ تا ۱۰۰</b> نمایش داده می‌شه.</p>
+            <p>• عدد هدف بین <b>۱ تا ۷۹</b> نمایش داده می‌شه.</p>
             <p>• فقط اعداد تک‌رقمی <b>۰ تا ۹</b> و چهار عمل <b>+ − × ÷</b> بدون تکرار مجازن.</p>
             <p>• هر خونه رو بزنی می‌پره بالا و از پایین محو می‌شه. حداقل <b>۳ خونه</b> (حداکثر ۹ خونه) برای زنگ لازمه.</p>
             <p>• اولویت ریاضی (ضرب و تقسیم قبل از جمع و تفریق) رعایت می‌شه؛ اعشار میانی مجازه.</p>
@@ -2560,6 +2560,7 @@
     // 1. Add "⛓️ زنجیره" tab to Leaderboard modal
     const lbTabSample = document.querySelector('.lb-game-tab');
     if (lbTabSample && lbTabSample.parentElement && !document.querySelector('.lb-game-tab[data-game="numberchain"]')) {
+      lbTabSample.parentElement.style.flexWrap = 'wrap';
       const btn = document.createElement('button');
       btn.className = 'lb-game-tab';
       btn.dataset.game = 'numberchain';
@@ -2603,12 +2604,18 @@
           valEl.id = 'stat-wins-nc';
           valEl.textContent = '0';
         }
-        // Replace label text
-        ncCard.childNodes.forEach(n => {
-          if (n.nodeType === 1 && n.id !== 'stat-wins-nc') {
-            if (/مین[\s‌]?روب/.test(n.textContent)) n.textContent = '⛓️ برد زنجیره';
+        // Replace label text cleanly (handles any nested span/div/small)
+        const allNodes = ncCard.querySelectorAll('*');
+        let replaced = false;
+        allNodes.forEach(n => {
+          if (n.id !== 'stat-wins-nc' && n.children.length === 0 && /مین/.test(n.textContent || '')) {
+            n.textContent = '⛓️ برد زنجیره';
+            replaced = true;
           }
         });
+        if (!replaced) {
+          ncCard.innerHTML = ncCard.innerHTML.replace(/💣[^<]*مین[^<]*/g, '⛓️ برد زنجیره');
+        }
         mineCard.parentElement.appendChild(ncCard);
         // Make grid 2x2 cleanly if it was 3-column
         if (mineCard.parentElement.children.length === 4) {
@@ -2696,7 +2703,7 @@
         <h3>زنجیره عدد</h3>
         <p>گروهی سه‌نفره، دوئل، ربات و تک‌نفره</p>
       </div>
-      <span class="game-hub-arrow">❯</span>
+      <span class="game-hub-arrow">${(document.querySelector('.game-hub-arrow') && document.querySelector('.game-hub-arrow').textContent) || '❮'}</span>
     `;
 
     const manualBtn = document.getElementById('btn-open-number-chain');
