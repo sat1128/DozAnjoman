@@ -984,6 +984,39 @@
       }
       .nc-shake { animation: ncShake 0.36s ease; }
 
+      
+      .nc-prev-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 5px;
+        padding: 7px;
+        width: 100%;
+        height: 100%;
+        box-sizing: border-box;
+        align-items: center;
+        justify-items: center;
+        direction: ltr;
+      }
+      .nc-prev-tile {
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 900;
+        color: #fff;
+        animation: ncPrevFloat 2.4s ease-in-out infinite;
+      }
+      .nc-prev-tile:nth-child(2) { animation-delay: 0.3s; }
+      .nc-prev-tile:nth-child(3) { animation-delay: 0.6s; }
+      .nc-prev-tile:nth-child(4) { animation-delay: 0.9s; }
+      @keyframes ncPrevFloat {
+        0%, 100% { transform: translateY(0) scale(1); }
+        50% { transform: translateY(-2.5px) scale(1.06); }
+      }
+
       /* Auto-injected Hub Card Styling */
       .nc-hub-card-fallback {
         position: fixed;
@@ -1569,6 +1602,14 @@
       const prevBest = Number(localStorage.getItem('nc_best_solo') || 0);
       if (myScore > prevBest) localStorage.setItem('nc_best_solo', String(myScore));
       updateBestScoreDisplay();
+      const outcome = myScore > 0 ? 'win' : 'loss';
+      recordNumberChainResult(outcome, 'تک‌نفره', sorted[0].name, 'رکوردزنی', `امتیاز: ${myScore}`);
+    } else if (state.mode === 'ai') {
+      const me = state.players.find(p => !p.isAI);
+      const ai = state.players.find(p => p.isAI);
+      const outcome = me.score > ai.score ? 'win' : me.score === ai.score ? 'draw' : 'loss';
+      const resTxt = outcome === 'win' ? `برنده: ${me.name}` : outcome === 'draw' ? 'مساوی' : `برنده: ${ai.name}`;
+      recordNumberChainResult(outcome, 'هوش مصنوعی', me.name, ai.name, resTxt);
     }
 
     showGameOverModal(sorted);
@@ -1687,6 +1728,7 @@
     state.roomCode = code;
     state.roomRef = db.ref('numberChainRooms/' + code);
     state.lastProcessedBellId = null;
+    state._onlineRecorded = false;
 
     showScreen('nc-lobby-screen');
 
@@ -1727,6 +1769,18 @@
           if (t) list.push({ name: t.name, score: t.score || 0, strikes: t.strikes || 0, eliminated: !!t.eliminated });
         }
         list.sort((a, b) => b.score - a.score);
+        if (!state._onlineRecorded) {
+          state._onlineRecorded = true;
+          const myTeam = data.teams[state.myTeamIdx];
+          const myScore = (myTeam && myTeam.score) || 0;
+          const topScore = list[0] ? list[0].score : 0;
+          const tiedTop = list.filter(x => x.score === topScore).length > 1;
+          const outcome = (myScore === topScore && !myTeam?.eliminated) ? (tiedTop ? 'draw' : 'win') : 'loss';
+          const modeLabel = data.mode === 'group' ? 'گروهی سه‌نفره' : 'دوئل آنلاین';
+          const p2Label = data.mode === 'group' ? `${data.teamCount} تیم` : (list.find(x => x.name !== myTeam?.name)?.name || 'حریف');
+          const resTxt = tiedTop ? 'مساوی' : `برنده: ${list[0]?.name || ''}`;
+          recordNumberChainResult(outcome, modeLabel, myTeam?.name || getGCPlayerName(), p2Label, resTxt);
+        }
         showGameOverModal(list);
       }
     });
@@ -2388,6 +2442,189 @@
     spawnConfetti();
   }
 
+
+  // =========================================================================
+  // 8.5. GAME CENTER INTEGRATION (Profile, Leaderboards, Recent Games)
+  // =========================================================================
+  function getGCUserId() {
+    if (typeof window.USER_ID !== 'undefined' && window.USER_ID) return String(window.USER_ID);
+    return getCurrentUser().id;
+  }
+
+  function getGCPlayerName() {
+    if (typeof window.getPlayerName === 'function') {
+      try { return window.getPlayerName(); } catch (_) {}
+    }
+    return getCurrentUser().name;
+  }
+
+  function getGCPeriodKeys() {
+    if (typeof window.getPeriodKeys === 'function') {
+      try { return window.getPeriodKeys(); } catch (_) {}
+    }
+    const now = new Date();
+    const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), d = String(now.getDate()).padStart(2, '0');
+    const start = new Date(y, 0, 1);
+    const week = String(Math.ceil((Math.floor((now - start) / 86400000) + start.getDay() + 1) / 7)).padStart(2, '0');
+    return { daily: `${y}-${m}-${d}`, weekly: `${y}-W${week}`, monthly: `${y}-${m}` };
+  }
+
+  function recordNumberChainResult(outcome, modeLabel, p1Name, p2Name, resultText) {
+    const db = getDB();
+    if (!db) return 0;
+
+    const uid = getGCUserId();
+    const name = getGCPlayerName();
+
+    let pts = 0;
+    if (state.mode === 'group') {
+      pts = outcome === 'win' ? 20 : outcome === 'draw' ? 8 : 3;
+    } else if (state.mode === 'duel') {
+      pts = outcome === 'win' ? 15 : outcome === 'draw' ? 5 : 2;
+    } else if (state.mode === 'ai') {
+      if (outcome === 'win') pts = state.aiDiff === 'hard' ? 10 : state.aiDiff === 'medium' ? 5 : 3;
+      else if (outcome === 'draw') pts = 2;
+    } else {
+      // Solo
+      pts = outcome === 'win' ? 4 : 1;
+    }
+
+    const isWin = outcome === 'win' ? 1 : 0;
+    const isLoss = outcome === 'loss' ? 1 : 0;
+    const isDraw = outcome === 'draw' ? 1 : 0;
+
+    db.ref(`players/${uid}`).transaction((curr) => {
+      const p = curr || { points: 0, wins: 0, losses: 0, draws: 0, streak: 0, bestStreak: 0 };
+      const newStreak = isWin ? (p.streak || 0) + 1 : 0;
+      return {
+        ...p,
+        name,
+        points: (p.points || 0) + pts,
+        wins: (p.wins || 0) + isWin,
+        losses: (p.losses || 0) + isLoss,
+        draws: (p.draws || 0) + isDraw,
+        streak: newStreak,
+        bestStreak: Math.max(p.bestStreak || 0, newStreak),
+        updatedAt: Date.now(),
+      };
+    });
+
+    if (pts > 0) {
+      const keys = getGCPeriodKeys();
+      [
+        `leaderboards/daily/${keys.daily}/${uid}`,
+        `leaderboards/weekly/${keys.weekly}/${uid}`,
+        `leaderboards/monthly/${keys.monthly}/${uid}`,
+        `gameLeaderboards/numberchain/all/${uid}`,
+        `gameLeaderboards/numberchain/daily/${keys.daily}/${uid}`,
+        `gameLeaderboards/numberchain/weekly/${keys.weekly}/${uid}`,
+        `gameLeaderboards/numberchain/monthly/${keys.monthly}/${uid}`,
+      ].forEach((path) => db.ref(path).transaction((curr) => ({
+        name,
+        points: ((curr && curr.points) || 0) + pts,
+        wins: ((curr && curr.wins) || 0) + isWin,
+      })));
+    }
+
+    db.ref('recentGames').push({
+      game: 'numberchain',
+      gameTitle: '⛓️ زنجیره عدد',
+      mode: modeLabel,
+      p1: p1Name,
+      p2: p2Name,
+      result: resultText,
+      uid,
+      ts: Date.now(),
+    });
+
+    setTimeout(() => {
+      if (typeof window.refreshV6Profile === 'function') {
+        try { window.refreshV6Profile(); } catch (_) {}
+      }
+      refreshNCProfileStat();
+    }, 500);
+
+    return pts;
+  }
+
+  function refreshNCProfileStat() {
+    const el = document.getElementById('stat-wins-nc');
+    const db = getDB();
+    if (!el || !db) return;
+    db.ref(`gameLeaderboards/numberchain/all/${getGCUserId()}/wins`).once('value').then((s) => {
+      el.textContent = s.val() || 0;
+    });
+  }
+
+  function integrateGameCenterUI() {
+    // 1. Add "⛓️ زنجیره" tab to Leaderboard modal
+    const lbTabSample = document.querySelector('.lb-game-tab');
+    if (lbTabSample && lbTabSample.parentElement && !document.querySelector('.lb-game-tab[data-game="numberchain"]')) {
+      const btn = document.createElement('button');
+      btn.className = 'lb-game-tab';
+      btn.dataset.game = 'numberchain';
+      btn.textContent = '⛓️ زنجیره';
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.lb-game-tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        if (typeof window.loadLeaderboard === 'function') {
+          const period = (window.state && window.state.lbPeriod) || 'daily';
+          window.loadLeaderboard(period, 'numberchain');
+        }
+      });
+      lbTabSample.parentElement.appendChild(btn);
+    }
+
+    // 2. Add "⛓️ زنجیره" tab to Recent Games modal
+    const recentTabSample = document.querySelector('.recent-game-tab');
+    if (recentTabSample && recentTabSample.parentElement && !document.querySelector('.recent-game-tab[data-rgame="numberchain"]')) {
+      const btn = document.createElement('button');
+      btn.className = 'recent-game-tab';
+      btn.dataset.rgame = 'numberchain';
+      btn.textContent = '⛓️ زنجیره';
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.recent-game-tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        if (typeof window.loadV6RecentGames === 'function') {
+          window.loadV6RecentGames('numberchain');
+        }
+      });
+      recentTabSample.parentElement.appendChild(btn);
+    }
+
+    // 3. Add "⛓️ برد زنجیره" card to Profile modal (next to برد مین‌روب)
+    const mineStatEl = document.getElementById('stat-wins-mine');
+    if (mineStatEl && !document.getElementById('stat-wins-nc')) {
+      const mineCard = mineStatEl.closest('.stat-box, .stat-card, div');
+      if (mineCard && mineCard.parentElement) {
+        const ncCard = mineCard.cloneNode(true);
+        const valEl = ncCard.querySelector('#stat-wins-mine');
+        if (valEl) {
+          valEl.id = 'stat-wins-nc';
+          valEl.textContent = '0';
+        }
+        // Replace label text
+        ncCard.childNodes.forEach(n => {
+          if (n.nodeType === 1 && n.id !== 'stat-wins-nc') {
+            if (/مین[\s‌]?روب/.test(n.textContent)) n.textContent = '⛓️ برد زنجیره';
+          }
+        });
+        mineCard.parentElement.appendChild(ncCard);
+        // Make grid 2x2 cleanly if it was 3-column
+        if (mineCard.parentElement.children.length === 4) {
+          mineCard.parentElement.style.gridTemplateColumns = 'repeat(2, 1fr)';
+        }
+        refreshNCProfileStat();
+      }
+    }
+
+    // Hook profile open button to refresh NC wins
+    const profBtn = document.getElementById('btn-open-profile');
+    if (profBtn) {
+      profBtn.addEventListener('click', () => setTimeout(refreshNCProfileStat, 150));
+    }
+  }
+
   // =========================================================================
   // 9. WIRE EVENTS & AUTO-INTEGRATE INTO GAME CENTER HUB
   // =========================================================================
@@ -2444,44 +2681,41 @@
 
   window.openNumberChain = openNumberChain;
 
-  // Automatically place a sleek "زنجیره عدد" card right inside the Game Center hub
+  // Automatically place or upgrade the "زنجیره عدد" card inside the Game Center hub
   function injectHubEntry() {
+    const cardHTML = `
+      <div class="game-preview">
+        <div class="nc-prev-grid">
+          <span class="nc-prev-tile" style="background:linear-gradient(145deg,#0ea5e9,#2563eb); box-shadow:0 0 8px rgba(14,165,233,0.7);">9</span>
+          <span class="nc-prev-tile" style="background:linear-gradient(145deg,#ec4899,#8b5cf6); box-shadow:0 0 8px rgba(236,72,153,0.7);">×</span>
+          <span class="nc-prev-tile" style="background:linear-gradient(145deg,#0ea5e9,#2563eb);">7</span>
+          <span class="nc-prev-tile" style="background:linear-gradient(145deg,#10b981,#06b6d4); box-shadow:0 0 8px rgba(16,185,129,0.7);">🔔</span>
+        </div>
+      </div>
+      <div class="game-hub-info">
+        <h3>زنجیره عدد</h3>
+        <p>گروهی سه‌نفره، دوئل، ربات و تک‌نفره</p>
+      </div>
+      <span class="game-hub-arrow">‹</span>
+    `;
+
     const manualBtn = document.getElementById('btn-open-number-chain');
     if (manualBtn) {
-      manualBtn.addEventListener('click', openNumberChain);
+      manualBtn.className = 'game-hub-card';
+      manualBtn.innerHTML = cardHTML;
+      manualBtn.onclick = openNumberChain;
       return;
     }
 
-    // Try to find existing game cards container (Minesweeper / Math Duel / TicTacToe)
-    const candidates = Array.from(document.querySelectorAll('button, .game-card, .hub-card, .card'));
-    const mineCard = candidates.find(el => /مین[\s‌]?روب|دوئل ریاضی/.test(el.textContent || ''));
-
-    if (mineCard && mineCard.parentElement) {
-      if (document.getElementById('nc-auto-hub-card')) return;
-      const clone = mineCard.cloneNode(false);
-      clone.id = 'nc-auto-hub-card';
-      clone.removeAttribute('onclick');
-      clone.style.cursor = 'pointer';
-      clone.innerHTML = `
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; text-align:right;">
-          <div>
-            <div style="font-size:16px; font-weight:900;">⛓️ زنجیره عدد <span style="font-size:10px; background:rgba(0,242,254,0.2); color:#00f2fe; padding:2px 7px; border-radius:99px; margin-right:4px;">جدید</span></div>
-            <div style="font-size:12px; opacity:0.78; margin-top:3px;">گروهی سه‌نفره، دوئل، ربات و تک‌نفره</div>
-          </div>
-          <span style="font-size:22px;">🔔</span>
-        </div>
-      `;
-      clone.addEventListener('click', openNumberChain);
-      mineCard.parentElement.appendChild(clone);
-    } else {
-      // Fallback floating launcher button
-      if (document.getElementById('nc-fallback-btn')) return;
-      const fb = document.createElement('button');
-      fb.id = 'nc-fallback-btn';
-      fb.className = 'nc-hub-card-fallback';
-      fb.innerHTML = '⛓️ زنجیره عدد';
-      fb.addEventListener('click', openNumberChain);
-      document.body.appendChild(fb);
+    const hubCards = document.querySelectorAll('.game-hub-card');
+    if (hubCards.length > 0 && !document.getElementById('nc-auto-hub-card')) {
+      const lastCard = hubCards[hubCards.length - 1];
+      const div = document.createElement('div');
+      div.id = 'nc-auto-hub-card';
+      div.className = 'game-hub-card';
+      div.innerHTML = cardHTML;
+      div.addEventListener('click', openNumberChain);
+      lastCard.parentElement.appendChild(div);
     }
   }
 
@@ -2490,6 +2724,7 @@
     buildRootDOM();
     bindGlobalEvents();
     injectHubEntry();
+    integrateGameCenterUI();
   }
 
   if (document.readyState === 'loading') {
